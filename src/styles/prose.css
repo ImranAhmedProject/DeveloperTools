@@ -1,0 +1,47 @@
+/* Long-form reading: documentation articles, guides, tool guides. */
+.prose { max-width: var(--prose-max); font-size: var(--fs-md); line-height: 1.75; color: var(--text); overflow-wrap: break-word; min-width: 0; }
+.prose > * + * { margin-top: 1rem; }
+.prose h2 { margin-top: 2.5rem; padding-top: 0.25rem; font-size: var(--fs-2xl); scroll-margin-top: calc(var(--header-h) + 1rem); }
+.prose h3 { margin-top: 1.75rem; font-size: var(--fs-xl); scroll-margin-top: calc(var(--header-h) + 1rem); }
+.prose h4 { margin-top: 1.25rem; font-size: var(--fs-lg); }
+.prose h2 + *, .prose h3 + * { margin-top: 0.6rem; }
+.prose p, .prose li { color: var(--text-dim); }
+.prose strong { color: var(--text); font-weight: 650; }
+.prose a { color: var(--accent-text); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+.prose ul, .prose ol { display: grid; gap: 0.4rem; padding-left: 1.4rem; }
+.prose li::marker { color: var(--text-faint); }
+.prose :not(pre) > code { padding: 0.12em 0.4em; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-2); color: var(--text); font-size: 0.86em; overflow-wrap: anywhere; }
+.prose blockquote { padding: 0.25rem 1rem; border-left: 3px solid var(--accent-line); color: var(--text-dim); }
+.prose table { width: 100%; font-size: var(--fs-sm); }
+.prose th, .prose td { padding: 0.5rem 0.7rem; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+.prose th { background: var(--surface-2); color: var(--text); }
+.prose img { height: auto; border-radius: var(--radius-m); }
+
+.anchor { position: relative; }
+.anchor__link { position: absolute; left: -1.2em; top: 0; opacity: 0; color: var(--text-faint); font-weight: 400; text-decoration: none; padding-right: 0.3em; }
+.anchor:hover .anchor__link, .anchor__link:focus-visible { opacity: 1; }
+@media (max-width: 62rem) { .anchor__link { display: none; } }
+
+.callout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius-m); background: var(--surface-2); color: var(--text-dim); font-size: var(--fs-base); line-height: 1.6; }
+.callout > svg { width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; }
+.callout__title { display: block; margin-bottom: 0.15rem; font-size: var(--fs-sm); font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; }
+html[lang='bn'] .callout__title { text-transform: none; letter-spacing: 0; }
+.callout--fact { border-left-color: var(--success); background: var(--success-soft); }
+.callout--fact > svg { color: var(--success); }
+.callout--simplified { border-left-color: var(--info); background: var(--info-soft); }
+.callout--simplified > svg { color: var(--info); }
+.callout--tip { border-left-color: var(--accent); background: var(--accent-soft); }
+.callout--tip > svg { color: var(--accent-text); }
+.callout--warning { border-left-color: var(--warning); background: var(--warning-soft); }
+.callout--warning > svg { color: var(--warning); }
+.callout p, .callout li { color: inherit; }
+
+/* figure.codeblock — server-rendered syntax-highlighted block with a header (language + copy) */
+.codeblock { margin: 1.1rem 0; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--code-bg); overflow: hidden; min-width: 0; }
+.codeblock__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.25rem; padding: 0.15rem 0.35rem 0.15rem 0.8rem; border-bottom: 1px solid var(--border); background: var(--surface-2); font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); }
+.codeblock__lang { text-transform: lowercase; letter-spacing: 0.02em; }
+.codeblock__title { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.codeblock pre { margin: 0; padding: 0.85rem 1rem; overflow-x: auto; font-size: var(--fs-sm); line-height: 1.65; tab-size: 2; }
+.codeblock pre code { font: inherit; padding: 0; border: 0; background: none; color: var(--text); }
+.codeblock--lines pre { counter-reset: ln; }

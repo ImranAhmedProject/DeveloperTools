@@ -1,0 +1,28 @@
+# dependencies & build output
+node_modules
+.next
+.next-*
+out
+build
+coverage
+.tsbuild
+*.tsbuildinfo
+next-env.d.ts
+
+# credentials and private environment files must never be committed (.env.example holds placeholders only)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vercel
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# local test harness output
+.harness

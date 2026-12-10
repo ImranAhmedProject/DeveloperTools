@@ -1,0 +1,96 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ImranTech Developer Resources — design tokens
+   One file defines the whole look. Components read only these custom properties,
+   so switching <html data-theme="light|dark"> re-skins everything.
+   Identity: neutral graphite surfaces, one cyan/teal accent shared with the portfolio's logo.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Fonts are self-hosted (public/fonts). Bangla glyphs load only when a page actually contains Bangla (unicode-range). */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Sora'; font-style: normal; font-weight: 100 800; font-display: swap; src: url('/fonts/sora-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap; src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/hind-siliguri-bengali-400-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/hind-siliguri-bengali-500-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/hind-siliguri-bengali-600-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/hind-siliguri-bengali-700-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC; }
+
+:root {
+  /* type */
+  --font-sans: 'Inter', 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Bengali', 'Nirmala UI', sans-serif;
+  --font-display: 'Sora', 'Inter', 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
+  --fs-3xl: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  --fs-hero: clamp(2.125rem, 1.3rem + 3.4vw, 3.5rem);
+  --lh-body: 1.65;
+  --lh-tight: 1.2;
+
+  /* space, radius, layout */
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem;
+  --space-6: 2rem; --space-7: 3rem; --space-8: 4rem; --space-9: 6rem;
+  --radius-s: 6px; --radius-m: 8px; --radius-l: 12px; --radius-pill: 999px;
+  --header-h: 3.5rem;
+  --sidebar-w: 17rem;
+  --content-max: 76rem;
+  --prose-max: 46rem;
+  --gutter: clamp(1rem, 3.2vw, 2rem);
+  --touch: 2.75rem;
+
+  /* motion — restrained */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 120ms; --dur-2: 200ms;
+
+  /* z-index scale */
+  --z-header: 50; --z-drawer: 70; --z-modal: 90; --z-toast: 100;
+}
+
+/* ───────── Dark ───────── */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0b0d; --bg-subtle: #0e1013; --surface: #12151a; --surface-2: #181c22; --surface-3: #1f242c;
+  --border: #242b34; --border-strong: #36404c;
+  --text: #e8ecf1; --text-dim: #a6b0bc; --text-faint: #8691a0;
+  --accent: #22d3ee; --accent-hover: #67e8f9; --accent-ink: #031418; --accent-text: #67e8f9; --accent-soft: rgba(34, 211, 238, 0.12); --accent-line: rgba(34, 211, 238, 0.4);
+  --ring: #67e8f9;
+  --success: #34d399; --warning: #fbbf24; --danger: #f87171; --info: #60a5fa;
+  --success-soft: rgba(52, 211, 153, 0.12); --warning-soft: rgba(251, 191, 36, 0.12); --danger-soft: rgba(248, 113, 113, 0.12); --info-soft: rgba(96, 165, 250, 0.12);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --overlay: rgba(2, 4, 6, 0.66);
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --code-bg: #0e1115;
+  --tok-comment: #7d8896; --tok-keyword: #7dd3fc; --tok-string: #86efac; --tok-number: #fbbf24; --tok-title: #c4b5fd; --tok-attr: #67e8f9; --tok-type: #f9a8d4; --tok-meta: #fda4af;
+  --diff-add-bg: rgba(52, 211, 153, 0.14); --diff-del-bg: rgba(248, 113, 113, 0.14); --diff-add-fg: #6ee7b7; --diff-del-fg: #fca5a5;
+  --theme-color: #0a0b0d;
+}
+
+/* ───────── Light ───────── */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff; --bg-subtle: #f7f8fa; --surface: #ffffff; --surface-2: #f3f5f8; --surface-3: #e9edf2;
+  --border: #e1e5eb; --border-strong: #c6cdd7;
+  --text: #0f1720; --text-dim: #445064; --text-faint: #626e80;
+  --accent: #0e7490; --accent-hover: #155e75; --accent-ink: #ffffff; --accent-text: #0e7490; --accent-soft: rgba(14, 116, 144, 0.09); --accent-line: rgba(14, 116, 144, 0.45);
+  --ring: #0e7490;
+  --success: #047857; --warning: #b45309; --danger: #b91c1c; --info: #1d4ed8;
+  --success-soft: rgba(4, 120, 87, 0.09); --warning-soft: rgba(180, 83, 9, 0.1); --danger-soft: rgba(185, 28, 28, 0.08); --info-soft: rgba(29, 78, 216, 0.08);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 32, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 32, 0.08);
+  --shadow-lg: 0 24px 64px rgba(15, 23, 32, 0.16);
+  --overlay: rgba(15, 23, 32, 0.45);
+  --grid-line: rgba(15, 23, 32, 0.045);
+  --code-bg: #f7f8fa;
+  --tok-comment: #5d6a7b; --tok-keyword: #0369a1; --tok-string: #15803d; --tok-number: #b45309; --tok-title: #6d28d9; --tok-attr: #0e7490; --tok-type: #be185d; --tok-meta: #be123c;
+  --diff-add-bg: rgba(4, 120, 87, 0.12); --diff-del-bg: rgba(185, 28, 28, 0.1); --diff-add-fg: #047857; --diff-del-fg: #b91c1c;
+  --theme-color: #ffffff;
+}
+
+/* Before the theme script has run (no-JS), follow the OS setting so nothing flashes the wrong colour. */
+:root:not([data-theme]) { color-scheme: light dark; }

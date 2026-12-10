@@ -1,0 +1,16 @@
+/* Syntax highlighting — highlight.js class names, our own palette (tokens.css). */
+.hljs { color: var(--text); background: transparent; }
+.hljs-comment, .hljs-quote { color: var(--tok-comment); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-section, .hljs-name, .hljs-meta .hljs-keyword { color: var(--tok-keyword); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-meta .hljs-string, .hljs-template-variable { color: var(--tok-string); }
+.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-link { color: var(--tok-number); }
+.hljs-title, .hljs-title.function_, .hljs-selector-id, .hljs-selector-class, .hljs-variable.language_ { color: var(--tok-title); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params, .hljs-selector-attr, .hljs-selector-pseudo { color: var(--tok-attr); }
+.hljs-built_in, .hljs-type, .hljs-title.class_, .hljs-class .hljs-title { color: var(--tok-type); }
+.hljs-meta, .hljs-tag, .hljs-subst { color: var(--tok-meta); }
+.hljs-tag .hljs-name { color: var(--tok-keyword); }
+.hljs-tag .hljs-attr { color: var(--tok-attr); }
+.hljs-deletion { color: var(--diff-del-fg); background: var(--diff-del-bg); }
+.hljs-addition { color: var(--diff-add-fg); background: var(--diff-add-bg); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
