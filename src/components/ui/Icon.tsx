@@ -10,7 +10,7 @@ import {
   Pencil, Pilcrow, Pipette, Play, Plug, Plus, Printer, QrCode, Quote, Radical, Regex, RefreshCw, Replace, Rocket, RotateCcw, Route, Ruler, Scale,
   Scissors, ScrollText, Search, Send, Server, Settings, Shapes, Share2, Shield, ShieldCheck, Shuffle, Sigma, SlidersHorizontal, Smartphone, Sparkles,
   Spline, Split, Square, SquareDashed, Star, Sun, SwatchBook, Table, Table2, Tag, Terminal, TextCursor, TextSearch, Timer, Trash2, TriangleAlert,
-  Type, Upload, WandSparkles, Webhook, Workflow, WrapText, Wrench, X, Zap, ClipboardList
+  Type, Upload, WandSparkles, Webhook, Workflow, WrapText, Wrench, X, Zap, ClipboardList, Bold, Strikethrough
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -21,7 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 const ICONS = {
   accessibility: Accessibility, activity: Activity, 'align-left': AlignLeft, 'arrow-down-up': ArrowDownUp, 'arrow-left': ArrowLeft, 'arrow-left-right': ArrowLeftRight,
   'arrow-right': ArrowRight, 'arrow-up-right': ArrowUpRight, 'at-sign': AtSign, award: Award, 'badge-check': BadgeCheck, baseline: Baseline, binary: Binary,
-  blend: Blend, book: Book, 'book-marked': BookMarked, 'book-open': BookOpen, bookmark: Bookmark, boxes: Boxes, box: Box, braces: Braces, brackets: Brackets, bug: Bug,
+  blend: Blend, bold: Bold, strikethrough: Strikethrough, book: Book, 'book-marked': BookMarked, 'book-open': BookOpen, bookmark: Bookmark, boxes: Boxes, box: Box, braces: Braces, brackets: Brackets, bug: Bug,
   calendar: Calendar, 'case-sensitive': CaseSensitive, 'case-lower': CaseLower, 'case-upper': CaseUpper, check: Check, 'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, 'chevron-up': ChevronUp, 'circle-alert': CircleAlert, 'circle-check': CircleCheck, 'circle-help': CircleHelp,
   clipboard: ClipboardList, clock: Clock, cloud: Cloud, code: Code, 'code-xml': CodeXml, columns: Columns2, command: Command, compass: Compass, component: Component,

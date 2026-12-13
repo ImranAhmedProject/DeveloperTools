@@ -1,8 +1,9 @@
 'use client';
-import { useMemo, useRef, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { cx } from '@/lib/cx';
 
 export interface CodeEditorProps {
+  /** The text. It is the single source of truth: `onChange` must store what it is given (as with any controlled input). */
   value: string;
   onChange?: (value: string) => void;
   /** Accessible name of the text area (required — the visible title usually lives in the surrounding Panel). */
@@ -32,8 +33,19 @@ const MAX_MARKED_LINES = 3000;
  */
 export function CodeEditor({ value, onChange, label, placeholder, readOnly, errorLine, size = 'default', wrap, indentOnTab, maxLength, invalid, describedBy, id, lineNumbers = true, className }: CodeEditorProps) {
   const gutter = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
   const releaseTab = useRef(false);
   const showGutter = lineNumbers && !wrap;
+
+  // The text area is deliberately not given a `value` prop. React would copy the text into the element's
+  // `defaultValue` after every keystroke, and Chromium then undoes typing one character at a time (measured:
+  // Ctrl+Z after typing "XYZ" left "XY"). Syncing here instead keeps `value` authoritative and leaves the
+  // browser's own undo history for typing intact. It only writes when the text really differs, so the caret
+  // and the undo history are untouched while someone types.
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (el && el.value !== value) el.value = value;
+  });
   const lineCount = useMemo(() => (showGutter ? value.split('\n').length : 0), [value, showGutter]);
 
   const gutterNodes = useMemo(() => {
@@ -89,8 +101,8 @@ export function CodeEditor({ value, onChange, label, placeholder, readOnly, erro
       ) : null}
       <textarea
         id={id}
+        ref={area}
         className={cx('editor__text', wrap && 'editor__text--wrap')}
-        value={value}
         onChange={(e) => onChange?.(e.target.value)}
         onScroll={(e) => {
           if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;

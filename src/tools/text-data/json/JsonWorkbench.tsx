@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { CheckField, SegmentedControl } from '@/components/ui/Field';
 import { FileButton } from '@/components/ui/FileButton';
@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n/LocaleProvider';
 import { readClipboardText } from '@/lib/clipboard';
 import { formatBytes, percentChange, utf8Length } from '@/lib/format';
 import { codeFrame, jsonStats, minifyJson, parseJson, printJson, repairJson } from '@/lib/json';
+import { useLiveText } from '@/lib/use-live-text';
 
 export type JsonMode = 'format' | 'validate' | 'minify';
 
@@ -36,7 +37,7 @@ export function JsonWorkbench({ mode }: { mode: JsonMode }) {
   const [indent, setIndent] = useState<IndentChoice>('2');
   const [sortKeys, setSortKeys] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const text = useDeferredValue(input);
+  const text = useLiveText(input);
 
   const parsed = useMemo(() => (text.trim() === '' ? null : parseJson(text)), [text]);
 

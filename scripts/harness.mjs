@@ -14,6 +14,7 @@
  *   --script=file.mjs    a module whose default export is `async (page) => {…}` for custom interaction (runs after --click/--fill)
  *   --shot=file.png      screenshot path (default .harness/<name>.png); --full for a full-page screenshot
  *   --text               print the visible text of the tool (first 1500 chars)
+ *   --prod               bundle React in production mode (minified) to measure realistic speed; default is development mode
  *
  * Prints a JSON report: console errors/warnings, uncaught page errors, horizontal overflow and the final URL state. Exit code 1 on errors.
  */
@@ -41,6 +42,7 @@ const opt = (name, fallback) => {
 const all = (name) => args.filter((a) => a.startsWith(`--${name}=`)).map((a) => a.slice(name.length + 3));
 const lang = opt('lang', 'en');
 const theme = opt('theme', 'dark');
+const prod = args.includes('--prod');
 const width = Number(opt('width', '1280'));
 const height = Number(opt('height', '900'));
 const name = basename(file, extname(file));
@@ -66,7 +68,7 @@ document.documentElement.lang = lang;
 createRoot(document.getElementById('root')!).render(<LocaleProvider locale={lang} messages={getMessages(lang)}><Tool /></LocaleProvider>);
 `
 );
-writeFileSync(join(out, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>harness</title><script>window.process={env:{NODE_ENV:'development'}};document.documentElement.setAttribute('data-theme',new URLSearchParams(location.search).get('theme')||'dark')</script><link rel="stylesheet" href="/entry.css"></head><body><main id="main" class="container" style="padding-block:1rem;container:page/inline-size"><div id="root"></div></main><script type="module" src="/entry.js"></script></body></html>`);
+writeFileSync(join(out, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>harness</title><script>window.process={env:{NODE_ENV:'${prod ? 'production' : 'development'}'}};document.documentElement.setAttribute('data-theme',new URLSearchParams(location.search).get('theme')||'dark')</script><link rel="stylesheet" href="/entry.css"></head><body><main id="main" class="container" style="padding-block:1rem;container:page/inline-size"><div id="root"></div></main><script type="module" src="/entry.js"></script></body></html>`);
 
 try {
   await build({
@@ -77,12 +79,13 @@ try {
     splitting: true,
     platform: 'browser',
     jsx: 'automatic',
-    sourcemap: 'inline',
+    sourcemap: prod ? false : 'inline',
+    minify: prod,
     logLevel: 'error',
     alias: { '@': join(root, 'src') },
     external: ['/fonts/*'],
     loader: { '.woff2': 'file' },
-    define: { 'process.env.NODE_ENV': '"development"' },
+    define: { 'process.env.NODE_ENV': prod ? '"production"' : '"development"' },
     nodePaths: [join(root, 'node_modules')]
   });
 } catch (e) {

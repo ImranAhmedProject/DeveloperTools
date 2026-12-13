@@ -62,6 +62,17 @@ describe('tool registry', () => {
       }
     });
 
+    it('uses only the supported inline markup in guide text (code, bold, links)', () => {
+      const g = tool.guide.en;
+      const texts = [...g.how, ...(g.tips ?? []), ...(g.limits ?? []), ...(g.faq ?? []).flatMap((f) => [f.q, f.a])];
+      for (const text of texts) {
+        // Code spans may contain anything; outside them a stray * would be shown literally, and raw HTML would be shown as text.
+        const plain = text.replace(/`[^`\n]*`/g, '').replace(/\*\*[^*\n]+\*\*/g, '');
+        expect(plain, text).not.toContain('*');
+        expect(plain, text).not.toMatch(/<\/?[a-z][^>]*>/i);
+      }
+    });
+
     it('only relates to other valid tools and never to itself', () => {
       for (const related of tool.related ?? []) {
         expect(TOOL_SLUGS as readonly string[]).toContain(related);
