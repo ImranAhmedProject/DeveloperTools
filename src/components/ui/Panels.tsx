@@ -41,10 +41,12 @@ interface ResultPanelProps {
   lineNumbers?: boolean;
   /** Replaces the text copied by the Copy button (defaults to `value`). */
   copyText?: string;
+  /** Extra class for the output box, e.g. `codeout--ids` to fit 36-character identifiers on a narrow screen. */
+  className?: string;
 }
 
 /** The standard OUTPUT box of a tool: highlighted result + Copy (+ Download). Buttons are disabled while there is no result. */
-export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText }: ResultPanelProps) {
+export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText, className }: ResultPanelProps) {
   const { m } = useI18n();
   const heading = title ?? m.common.output;
   return (
@@ -61,7 +63,7 @@ export function ResultPanel({ title, icon, value, language, filename, mime, empt
         </>
       }
     >
-      <CodeOutput value={value} language={language} label={heading} size={size} empty={empty} wrap={wrap} lineNumbers={lineNumbers} />
+      <CodeOutput value={value} language={language} label={heading} size={size} empty={empty} wrap={wrap} lineNumbers={lineNumbers} className={className} />
     </Panel>
   );
 }

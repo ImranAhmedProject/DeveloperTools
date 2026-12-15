@@ -17,12 +17,16 @@ import type { Bi } from '@/types';
 /** Values of the option controls, keyed by option id. */
 export type OptionValues = Record<string, string | boolean | number>;
 
-export type OptionDef =
+export type OptionDef = (
   | { id: string; kind: 'segmented'; label: Bi; options: ReadonlyArray<{ value: string; label: Bi }>; default: string }
   | { id: string; kind: 'select'; label: Bi; options: ReadonlyArray<{ value: string; label: Bi }>; default: string; hint?: Bi }
   | { id: string; kind: 'check'; label: Bi; default: boolean }
   | { id: string; kind: 'number'; label: Bi; default: number; min?: number; max?: number; step?: number; hint?: Bi }
-  | { id: string; kind: 'text'; label: Bi; default: string; placeholder?: string; mono?: boolean; hint?: Bi };
+  | { id: string; kind: 'text'; label: Bi; default: string; placeholder?: string; mono?: boolean; hint?: Bi }
+) & {
+  /** Hides the control while it does not apply (for example options of another mode). Its value is still passed to `run`. */
+  visible?: (values: OptionValues) => boolean;
+};
 
 /** Plain English text, or a bilingual pair shown in the visitor's language. Technical error details may stay English-only. */
 export type Msg = string | Bi;
@@ -46,7 +50,7 @@ export interface TextToolConfig {
   placeholder: Bi;
   outputLabel?: Bi;
   /** Sample inputs. The first one is the main "Sample" button; the others get their own labelled buttons. */
-  samples: ReadonlyArray<{ label?: Bi; text: string }>;
+  samples: ReadonlyArray<{ label?: Bi; text: string; /** Option values that go with this sample (for example the mode it is meant for). */ options?: OptionValues }>;
   options?: ReadonlyArray<OptionDef>;
   /** Pure function: input and option values in, output or a specific error out. */
   run: (input: string, options: OptionValues) => RunResult;
@@ -65,7 +69,8 @@ export interface TextToolConfig {
   /** Inputs longer than this are not processed (default 5 000 000 characters). */
   maxChars?: number;
   wrapInput?: boolean;
-  wrapOutput?: boolean;
+  /** Soft-wrap the result. A function decides from the current options (tables need long lines, escaped text needs wrapping). */
+  wrapOutput?: boolean | ((options: OptionValues) => boolean);
   /** Extra content between the panels and the messages (for example an explanatory notice). */
   notice?: (state: { input: string; options: OptionValues }) => ReactNode;
 }
@@ -102,8 +107,9 @@ export function TextTool({ config }: { config: TextToolConfig }) {
   }, [source, config, maxChars]);
 
   const set = (id: string, value: string | boolean | number) => setOptions((prev) => ({ ...prev, [id]: value }));
-  const load = (text: string) => {
+  const load = (text: string, withOptions?: OptionValues) => {
     setInput(text);
+    if (withOptions) setOptions((prev) => ({ ...prev, ...withOptions }));
     setNote(null);
     setRan(null);
   };
@@ -127,12 +133,12 @@ export function TextTool({ config }: { config: TextToolConfig }) {
   const sourceActions = (
     <>
       {first ? (
-        <Button size="sm" icon="flask" onClick={() => load(first.text)}>
+        <Button size="sm" icon="flask" onClick={() => load(first.text, first.options)}>
           {first.label ? bi(first.label) : m.common.sample}
         </Button>
       ) : null}
       {more.map((s, i) => (
-        <Button key={i} size="sm" onClick={() => load(s.text)}>
+        <Button key={i} size="sm" onClick={() => load(s.text, s.options)}>
           {s.label ? bi(s.label) : `${m.common.sample} ${i + 2}`}
         </Button>
       ))}
@@ -151,7 +157,7 @@ export function TextTool({ config }: { config: TextToolConfig }) {
       {config.options && config.options.length > 0 ? (
         <Panel title={m.common.options} icon="sliders">
           <div className="row" style={{ gap: 'var(--space-5)', alignItems: 'flex-end' }}>
-            {config.options.map((def) => {
+            {config.options.filter((def) => !def.visible || def.visible(options)).map((def) => {
               const value = options[def.id];
               switch (def.kind) {
                 case 'segmented':
@@ -202,7 +208,7 @@ export function TextTool({ config }: { config: TextToolConfig }) {
           value={output}
           language={config.outputLanguage}
           size="tall"
-          wrap={config.wrapOutput}
+          wrap={typeof config.wrapOutput === 'function' ? config.wrapOutput(options) : config.wrapOutput}
           filename={filename}
           mime={config.mime}
           empty={error ? t('Fix the error to see the result.', 'ফলাফল দেখতে ত্রুটি ঠিক করুন।') : live || ran ? m.common.noOutput : t('Press “Run” to see the result.', 'ফলাফল দেখতে “চালান” চাপুন।')}
