@@ -1,10 +1,8 @@
 /** Small builders for the option controls that the XML, YAML and CSV tools share. */
 import type { OptionDef } from '@/tools/shared/TextTool';
+import { check, opt } from '@/tools/shared/option-builders';
 
-type Bi = { en: string; bn: string };
-
-export const opt = (value: string, en: string, bn: string): { value: string; label: Bi } => ({ value, label: { en, bn } });
-export const check = (id: string, en: string, bn: string, def: boolean): OptionDef => ({ id, kind: 'check', label: { en, bn }, default: def });
+export { check, opt };
 
 /** 2 or 4 spaces (YAML). */
 export const spacesOption: OptionDef = {

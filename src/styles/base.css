@@ -32,6 +32,8 @@ html[lang='bn'] :is(h1, h2, h3, h4, h5) { letter-spacing: 0; line-height: 1.35; 
 p { text-wrap: pretty; }
 ul, ol { padding-left: 1.25rem; }
 code, kbd, pre, samp { font-family: var(--font-mono); font-size: 0.92em; }
+/* Code is shown literally. JetBrains Mono's programming ligatures would draw "<!--", "-->", "!==" or "=>" as single arrow-like glyphs, which misleads in tools that show code character by character. */
+code, kbd, pre, samp, .mono, .input--mono, .textarea--mono, .editor, .codeout, .diff, .diff-inline, .codeblock__head { font-variant-ligatures: none; font-feature-settings: 'calt' 0, 'liga' 0; }
 hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 table { border-collapse: collapse; }
 

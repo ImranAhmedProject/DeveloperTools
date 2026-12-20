@@ -11,5 +11,5 @@ export default defineConfig([
     files: ['src/tools/**/*.{ts,tsx}', 'src/components/ui/**/*.{ts,tsx}'],
     rules: { '@next/next/no-img-element': 'off' }
   },
-  globalIgnores(['.next/**', '.next-*/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'public/**', 'scripts/**', '.tsbuild/**'])
+  globalIgnores(['.next/**', '.next-*/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'public/**', 'scripts/**', '.tsbuild/**', '.harness/**'])
 ]);

@@ -60,6 +60,7 @@ export function CodeBlock({ code, lang = 'text', title, className }: CodeBlockPr
 **src/components/ui/CodeEditor.tsx**
 ```ts
 export interface CodeEditorProps {
+  /** The text. It is the single source of truth: `onChange` must store what it is given (as with any controlled input). */
   value: string;
   onChange?: (value: string) => void;
   /** Accessible name of the text area (required — the visible title usually lives in the surrounding Panel). */
@@ -139,6 +140,10 @@ interface FieldShellProps {
   error?: ReactNode;
   className?: string;
   children: ReactNode;
+}
+interface ControlProps {
+  'aria-labelledby'?: string;
+  'aria-describedby'?: string;
 }
 export function Field({ label, hint, error, className, children }: FieldShellProps)
 type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & {
@@ -223,6 +228,23 @@ interface RangeFieldProps {
   className?: string;
 }
 export function RangeField({ label, min, max, step = 1, value, onChange, unit = '', className }: RangeFieldProps)
+interface SliderFieldProps {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  /** Range of the slider. Typing a value outside it widens the slider (unless a hard limit says no). */
+  min: number;
+  max: number;
+  step?: number;
+  /** Shown beside the number box, e.g. px, %, °. */
+  unit?: string;
+  /** Absolute limits for typed values. Typed numbers beyond them are pulled back to the limit. */
+  hardMin?: number;
+  hardMax?: number;
+  disabled?: boolean;
+  className?: string;
+}
+export function SliderField({ label, value, onChange, min, max, step = 1, unit, hardMin, hardMax, disabled, className }: SliderFieldProps)
 interface SegmentedProps<T extends string> {
   label: string;
   value: T;
@@ -319,8 +341,10 @@ interface ResultPanelProps {
   lineNumbers?: boolean;
   /** Replaces the text copied by the Copy button (defaults to `value`). */
   copyText?: string;
+  /** Extra class for the output box, e.g. `codeout--ids` to fit 36-character identifiers on a narrow screen. */
+  className?: string;
 }
-export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText }: ResultPanelProps)
+export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText, className }: ResultPanelProps)
 ```
 
 **src/components/ui/RichText.tsx**
@@ -356,6 +380,588 @@ export async function copyText(text: string): Promise<boolean>
 export async function readClipboardText(): Promise<string | null>
 ```
 
+**src/lib/code/balance.ts**
+```ts
+export interface BalanceProblem
+export function endOfString(text: string, start: number): number
+export function findUnbalanced(css: string, lineComments: boolean, firstLine = 1): BalanceProblem | null
+```
+
+**src/lib/code/css-safe-min.ts**
+```ts
+export type CssComments = 'none' | 'important' | 'first';
+export function safeMinifyCss(css: string, comments: CssComments = 'important'): string
+```
+
+**src/lib/code/format.ts**
+```ts
+export type CodeLanguage = 'html' | 'css' | 'scss' | 'less' | 'javascript';
+export type Hint = string | { en: string; bn: string };
+export interface CodeFailure
+export interface CodeSuccess
+export type CodeResult = CodeSuccess | CodeFailure;
+export interface FormatSettings
+export const defaultFormatSettings: FormatSettings =
+export const MIN_WIDTH = 20;
+export const MAX_WIDTH = 400;
+export const MAX_FORMAT_CHARS = 500_000;
+export function prettierOptions(language: CodeLanguage, settings: FormatSettings): Options
+export async function formatCode(language: CodeLanguage, source: string, partial: Partial<FormatSettings> = {}): Promise<CodeResult>
+```
+
+**src/lib/code/gzip.ts**
+```ts
+export async function gzipSize(text: string): Promise<number | null>
+```
+
+**src/lib/code/html-minify.ts**
+```ts
+export interface HtmlMinifyOptions {
+  keepComments: boolean;
+  /**
+   * Also remove spaces next to block-level elements (<div>, <p>, <li> …). Smaller, and invisible with the browser's default styles, but it
+   * changes the page when your CSS makes such elements inline (for example `li { display: inline-block }`).
+   */
+  blockSpaces: boolean;
+  /** Minify <style>, <script>, JSON scripts and simple style="" attributes. */
+  embedded: boolean;
+  /** Boolean attributes, redundant type attributes, extra spaces in class. */
+  shortAttributes: boolean;
+  /** Remove the quotes around attribute values where HTML allows it. */
+  unquote: boolean;
+  /** Remove empty class, style, id and event-handler attributes. */
+  removeEmpty: boolean;
+}
+export const defaultHtmlMinifyOptions: HtmlMinifyOptions = { keepComments: false, blockSpaces: false, embedded: true, shortAttributes: true, unquote: false, removeEmpty: false };
+export function minifyJsonText(text: string): string | null
+export async function minifyHtml(source: string, partial: Partial<HtmlMinifyOptions> = {}): Promise<MinifyResult>
+```
+
+**src/lib/code/html-signature.ts**
+```ts
+export interface SignatureOptions {
+  /** Trim text at the edges of every text node (for the "spaces around block elements" mode). */
+  trim: boolean;
+}
+export function signature(html: string, { trim }: SignatureOptions): string[]
+```
+
+**src/lib/code/html-tokens.ts**
+```ts
+export interface HtmlAttribute
+export type HtmlToken =
+export interface HtmlTokenization
+export const RAW_TEXT_ELEMENTS: ReadonlySet<string> = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes']);
+export function tokenizeHtml(html: string): HtmlTokenization
+export interface EmbeddedBlock
+export function findEmbeddedBlocks(html: string, tokens: HtmlToken[] = tokenizeHtml(html).tokens): EmbeddedBlock[]
+export function isJavaScriptType(type: string | null): boolean
+export function isJsonType(type: string | null): boolean
+export function isCssType(type: string | null): boolean
+```
+
+**src/lib/code/minify.ts**
+```ts
+export type { CssComments };
+export interface MinifySuccess
+export type MinifyResult = MinifySuccess | CodeFailure;
+export interface CssMinifyOptions {
+  /** csso's rule merging and reordering: smaller, but only safe for CSS that does not depend on hacks or on the order of rules. */
+  restructure: boolean;
+  comments: CssComments;
+  /** The line of the page where this style sheet starts (when it is the content of a <style> block): error positions are reported on that scale. */
+  firstLine: number;
+}
+export const defaultCssMinifyOptions: CssMinifyOptions = { restructure: false, comments: 'important', firstLine: 1 };
+export async function minifyCss(source: string, partial: Partial<CssMinifyOptions> = {}): Promise<MinifyResult>
+export interface JsMinifyOptions {
+  compress: boolean;
+  mangle: boolean;
+  /** Also rename and remove top-level names (safe only for code that nothing else refers to). */
+  toplevel: boolean;
+  /** The code is an ES module (import/export, top-level await). Implies `toplevel`. */
+  module: boolean;
+  dropConsole: boolean;
+  /** Keep function and class names (they show up in stack traces and in `fn.name`). */
+  keepNames: boolean;
+  comments: 'none' | 'license' | 'all';
+  ecma: '5' | '2015' | '2020';
+  /** The line of the page where this script starts (when it is the content of a <script> block): error positions are reported on that scale. */
+  firstLine: number;
+}
+export const defaultJsMinifyOptions: JsMinifyOptions = { compress: true, mangle: true, toplevel: false, module: false, dropConsole: false, keepNames: false, comments: 'license', ecma: '5', firstLine: 1 };
+export async function minifyJs(source: string, partial: Partial<JsMinifyOptions> = {}): Promise<MinifyResult>
+```
+
+**src/lib/code/typescript-signs.ts**
+```ts
+export const looksLikeTypeScript = …
+```
+
+**src/lib/code/words.ts**
+```ts
+export function wordCounts(text: string): Map<string, number>
+export interface WordChange
+export function changedWords(before: string, after: string): WordChange[]
+```
+
+**src/lib/codec/base64.ts**
+```ts
+export interface Base64EncodeOptions {
+  /** Use the URL- and filename-safe alphabet ("-" and "_" instead of "+" and "/"). */
+  urlSafe?: boolean;
+  /** Append "=" padding (default true). */
+  padding?: boolean;
+  /** Insert a line break every N characters (MIME uses 76). 0 or undefined = one line. */
+  lineLength?: number;
+}
+export function bytesToBase64(bytes: Uint8Array, { urlSafe = false, padding = true, lineLength = 0 }: Base64EncodeOptions = {}): string
+export function wrapLines(text: string, width: number): string
+export function encodeTextToBase64(text: string, options: Base64EncodeOptions = {}): string
+export interface Base64Error
+export type Base64DecodeResult =
+  | { ok: true; bytes: Uint8Array; mime?: string; alphabet: 'standard' | 'url' | 'none'; hadPadding: boolean }
+  | { ok: false; error: Base64Error };
+export function base64ToBytes(raw: string): Base64DecodeResult
+export function bytesToUtf8(bytes: Uint8Array): string | null
+export function sniffImageMime(bytes: Uint8Array): string | null
+export function bytesToHexPreview(bytes: Uint8Array, max = 64): string
+```
+
+**src/lib/codec/entities.ts**
+```ts
+export const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map<string, string>([
+export type EntityEncodeMode = 'basic' | 'named' | 'decimal' | 'hex';
+export function encodeEntitiesCounted(input: string, mode: EntityEncodeMode, everything = false): { text: string; references: number }
+export function encodeEntities(input: string, mode: EntityEncodeMode, everything = false): string
+export interface EntityDecodeResult {
+  text: string;
+  /** Number of references that were replaced. */
+  replaced: number;
+  /** Named references that are not in the supported table (left unchanged). */
+  unknown: string[];
+  /** Numeric references that are invalid (null, surrogate, beyond U+10FFFF) and became U+FFFD. */
+  invalid: string[];
+}
+export function decodeEntities(input: string): EntityDecodeResult
+```
+
+**src/lib/codec/jwt-fixtures.ts**
+```ts
+export const CERT_PEM = `-----BEGIN CERTIFICATE-----
+export const CERT_SPKI_PEM = `-----BEGIN PUBLIC KEY-----
+export const CERT_PKCS1_PEM = `-----BEGIN RSA PUBLIC KEY-----
+export const CERT_TOKEN = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImNlcnQtMSJ9.eyJzdWIiOiJjZXJ0LXRlc3QiLCJpc3MiOiJodHRwczovL2p3dC10ZXN0LmV4YW1wbGUiLCJleHAiOjQxMDI0NDQ4MDB9.Ekj3EDFH_ey0ZMSlax-KMTyRBOxSt4KPef3OfUobY1_KTcT0Rw_EapHFFoT1kt73VoiRfc43jHrAnh9kF9ZoRYYvVZhAr47iMCG5Sm0h1arI7SMP4FEmzpnvNSk9ejP6QK3bV-OirhMJNDZV62bjDjf25UfJ0TLWZJjupNo68VNArD3YwJDojmelDqgG5zs1u1N4hPvJW4GiUzLVSL9D24pawoCWdv-piR6CNR_kFd_ssgqZb75osVhilpsb40P0mlW4K7lq-0Ea7wJhj7jtKrwp-qF5rDhTvoN3PskuLBFCcYZVCzUMnfKz91VZIo5CEvw2eqOoJn1W6jz6iz4c3g';
+```
+
+**src/lib/codec/jwt-verify.ts**
+```ts
+export type Family = 'hmac' | 'rsa' | 'rsa-pss' | 'ecdsa' | 'eddsa';
+export const VERIFIABLE_ALGS: readonly string[] = Object.keys(ALGS);
+export function algorithmKind(alg: string | null): 'secret' | 'public-key' | 'none' | 'unsupported'
+export type SecretEncoding = 'utf8' | 'base64url' | 'hex';
+export interface VerifyRequest
+export type VerifyOutcome =
+export function pkcs1ToSpki(pkcs1: Uint8Array): Uint8Array
+export function spkiFromCertificate(der: Uint8Array): Uint8Array | null
+export type KeyKind = { type: 'rsa'; bits: number } | { type: 'ec'; curve: string } | { type: 'ed25519' } | { type: 'ed448' } | { type: 'other'; oid: string };
+export function inspectSpki(der: Uint8Array): KeyKind | null
+export interface PemBlock
+export function parsePemBlocks(text: string): PemBlock[]
+export async function verifyJwt(req: VerifyRequest): Promise<VerifyOutcome>
+```
+
+**src/lib/codec/jwt.ts**
+```ts
+export interface JwtNote
+export interface DecodeError
+export interface ClaimRow
+export interface Validity
+export interface DecodedJwt
+export type DecodeOutcome = { ok: true; jwt: DecodedJwt } | { ok: false; error: DecodeError };
+export const ALG_NAMES: Record<string, string> =
+export function cleanToken(raw: string): { token: string; notes: JwtNote[] } | { error: DecodeError }
+export function analyzeClaims(payload: JsonNode, nowMs: number): { rows: ClaimRow[]; validity: Validity; notes: JwtNote[] }
+export function decodeJwt(raw: string, nowMs: number): DecodeOutcome
+```
+
+**src/lib/codec/radix.ts**
+```ts
+export type Radix = 2 | 8 | 10 | 16;
+export const RADIX_NAME: Record<Radix, string> = { 2: 'binary', 8: 'octal', 10: 'decimal', 16: 'hexadecimal' };
+export interface ByteFormat
+export function bytesToDigits(bytes: Uint8Array, base: 2 | 16, f: ByteFormat): string
+export interface DigitsError
+export type DigitsToBytes = { ok: true; bytes: Uint8Array; padded: number } | { ok: false; error: DigitsError };
+export function digitsToBytes(text: string, base: 2 | 16): DigitsToBytes
+export type IntegerParse = { ok: true; value: bigint; base: Radix } | { ok: false; message: string; hint?: string };
+export const MAX_INTEGER_DIGITS = 20_000;
+export function parseInteger(raw: string, from: 'auto' | Radix): IntegerParse
+export interface IntegerFormat
+export type IntegerFormatResult = { ok: true; text: string } | { ok: false; message: string; hint?: string };
+export function formatInteger(value: bigint, base: Radix, f: IntegerFormat): IntegerFormatResult
+export function bitLength(value: bigint): number
+```
+
+**src/lib/codec/sha256.ts**
+```ts
+export class Sha256
+export function sha256(data: Uint8Array): Uint8Array
+export function hmacSha256(key: Uint8Array, message: Uint8Array): Uint8Array
+export function toHex(bytes: Uint8Array, upper = false): string
+export function hexToBytes(hex: string): Uint8Array | null
+export function compareDigest(expected: string, digest: Uint8Array): 'none' | 'match' | 'mismatch' | 'invalid'
+```
+
+**src/lib/codec/unicode.ts**
+```ts
+export type EscapeStyle = 'u+' | 'js' | 'es6' | 'html-hex' | 'html-dec' | 'css' | 'python';
+export const ESCAPE_STYLES: readonly EscapeStyle[] = ['u+', 'js', 'es6', 'html-hex', 'html-dec', 'css', 'python'];
+export const SPECIAL_NAMES: Readonly<Record<number, string>> =
+export function isInvisibleOrBidi(cp: number): boolean
+export function escapeText(text: string, style: EscapeStyle, onlyNonAscii: boolean): string
+export interface UnescapeResult {
+  text: string;
+  /** How many escapes were turned into characters. */
+  replaced: number;
+  /** Code points above U+10FFFF that were replaced by U+FFFD. */
+  outOfRange: string[];
+  /** Surrogate halves that are not part of a pair (their position in the result). */
+  lone: number[];
+}
+export function unescapeText(input: string, o: { css: boolean; controls: boolean }): UnescapeResult
+export const CATEGORY_NAMES: ReadonlyArray<readonly [string, string]> = [
+export const SCRIPT_NAMES = [
+export interface CharInfo
+export function describeChar(ch: string): CharInfo
+export interface InspectResult {
+  /** Column titles, padded to the same widths as the lines. */
+  header: string;
+  lines: string[];
+  total: number;
+  shown: number;
+  distinct: number;
+  invisible: number;
+  bidi: number;
+  scripts: string[];
+  astral: number;
+  lone: number;
+  utf8Bytes: number;
+}
+export const INSPECT_LIMIT = 2_000;
+export function inspectText(text: string, limit = INSPECT_LIMIT): InspectResult
+```
+
+**src/lib/codec/url.ts**
+```ts
+export type UrlEncodeMode = 'component' | 'uri' | 'form';
+export interface UrlEncodeResult {
+  ok: boolean;
+  text: string;
+  /** Present when the input contains a lone UTF-16 surrogate, which cannot be encoded as UTF-8. */
+  error?: { message: string; hint: string; index: number };
+}
+export function encodeUrl(input: string, mode: UrlEncodeMode, { strict = false }: { strict?: boolean } = {}): UrlEncodeResult
+export interface UrlDecodeResult {
+  ok: boolean;
+  text: string;
+  error?: { message: string; hint: string; index: number };
+}
+export function decodeUrl(input: string, { plusAsSpace = false }: { plusAsSpace?: boolean } = {}): UrlDecodeResult
+export function changedCharacters(original: string, mode: UrlEncodeMode): Array<{ char: string; encoded: string }>
+```
+
+**src/lib/color/color.ts**
+```ts
+export interface Rgba
+export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'hwb' | 'oklch' | 'transparent';
+export type ParseResult = { ok: true; color: Rgba; format: ColorFormat; notes: string[] } | { ok: false; message: string; hint?: string };
+export interface ParseOptions {
+  /** Read `ff5733` (no #) as hex. Off by default so plain numbers are never mistaken for colors. */
+  bareHex?: boolean;
+}
+export const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+export const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+export function trimNumber(n: number, digits: number): string
+export function parseColor(input: string, options: ParseOptions = {}): ParseResult
+export interface Hsl
+export interface Hwb
+export interface Oklch
+export function rgbToHsl({ r, g, b }: Pick<Rgba, 'r' | 'g' | 'b'>): Hsl
+export function hslToRgb(h: number, s: number, l: number): Pick<Rgba, 'r' | 'g' | 'b'>
+export function rgbToHwb(c: Pick<Rgba, 'r' | 'g' | 'b'>): Hwb
+export function hwbToRgb(h: number, w: number, b: number): Pick<Rgba, 'r' | 'g' | 'b'>
+export function rgbToOklch({ r, g, b }: Pick<Rgba, 'r' | 'g' | 'b'>): Oklch
+export interface HexOptions {
+  upper?: boolean;
+  /** Use #abc when every pair repeats a digit. */
+  short?: boolean;
+  /** `auto` adds the alpha pair only when the color is not fully opaque. */
+  alpha?: 'auto' | 'always' | 'never';
+}
+export function toHex(c: Rgba, o: HexOptions = {}): string
+export type FunctionSyntax = 'comma' | 'space';
+export function toRgb(c: Rgba, syntax: FunctionSyntax = 'comma'): string
+export function toHsl(c: Rgba, syntax: FunctionSyntax = 'comma', digits = 0): string
+export function toHwb(c: Rgba, digits = 0): string
+export function toOklch(c: Rgba): string
+export function over(top: Rgba, bottom: Rgba): Rgba
+export function luminance({ r, g, b }: Pick<Rgba, 'r' | 'g' | 'b'>): number
+export interface Contrast
+export function contrast(text: Rgba, background: Rgba): Contrast
+export function ratioText(ratio: number): string
+export function mix(a: Rgba, b: Rgba, t: number): Rgba
+export const tints = …
+export const shades = …
+export const readableOn = …
+```
+
+**src/lib/css/clamp.ts**
+```ts
+export type SizeUnit = 'px' | 'rem';
+export type RelativeTo = 'vw' | 'cqi';
+export interface ClampInput
+export interface ClampSolved
+export type ClampResult =
+  | { ok: true; value: string; solved: ClampSolved; notes: string[]; fixed: boolean }
+  | { ok: false; message: string; field?: 'min' | 'max' | 'minWidth' | 'maxWidth' | 'rootPx' };
+export const defaultClamp = …
+export function computeClamp(input: ClampInput): ClampResult
+export function sizeAt(s: ClampSolved, widthPx: number): number
+export const toPxValue = …
+export function sizeRatio(input: ClampInput): number | null
+export const COMMON_WIDTHS: readonly number[] = [320, 375, 414, 768, 1024, 1280, 1440, 1920];
+export function tableWidths(minWidth: number, maxWidth: number): number[]
+export const PROPERTY_PATTERN = /^(--)?[a-zA-Z_-][a-zA-Z0-9_-]*$/;
+export function declaration(property: string, value: string): string
+export interface ClampPreset
+export const CLAMP_PRESETS: ClampPreset[] = [
+```
+
+**src/lib/css/color-text.ts**
+```ts
+export type OutColor = 'hex' | 'rgb' | 'hsl';
+export const OUT_COLORS: readonly OutColor[] = ['hex', 'rgb', 'hsl'];
+export function formatColor(c: Rgba, format: OutColor): string
+export type ColorCheck = { ok: true; color: Rgba } | { ok: false; message: string };
+export function checkColor(text: string): ColorCheck
+export function randomColor(rand: () => number, { s = [60, 90], l = [45, 65] }: { s?: [number, number]; l?: [number, number] } = {}): Rgba
+```
+
+**src/lib/css/flex.ts**
+```ts
+export const DIRECTIONS = ['row', 'row-reverse', 'column', 'column-reverse'] as const;
+export const WRAPS = ['nowrap', 'wrap', 'wrap-reverse'] as const;
+export const JUSTIFY = ['flex-start', 'flex-end', 'center', 'space-between', 'space-around', 'space-evenly'] as const;
+export const ALIGN_ITEMS = ['stretch', 'flex-start', 'flex-end', 'center', 'baseline'] as const;
+export const ALIGN_CONTENT = ['stretch', 'flex-start', 'flex-end', 'center', 'space-between', 'space-around', 'space-evenly'] as const;
+export const ALIGN_SELF = ['auto', ...ALIGN_ITEMS] as const;
+export type Direction = …
+export type Wrap = …
+export type Justify = …
+export type AlignItems = …
+export type AlignContent = …
+export type AlignSelf = …
+export type GapUnit = 'px' | 'rem';
+export interface FlexContainer
+export interface FlexItem
+export const MAX_ITEMS = 12;
+export const MAX_GAP = 200;
+export const defaultContainer = …
+export const newItem = …
+export type Checked<T> = { ok: true; value: T } | { ok: false; message: string };
+export function balanced(text: string): boolean
+export function normalizeLength(v: string): string | null
+export function checkSize(text: string, kind: 'flex-basis' | 'width' | 'height'): Checked<string>
+export function checkFactor(text: string): Checked<string>
+export function checkOrder(text: string): Checked<string>
+export function checkClassName(text: string, what: string): Checked<string>
+export interface FieldProblem
+export function checkItem(item: FlexItem): { ok: true; value: FlexItem } | { ok: false; problems: FieldProblem[] }
+export function flexShorthand(grow: string, shrink: string, basis: string): string | null
+export function gapValue(rowGap: number, columnGap: number, unit: GapUnit): string | null
+export type Declaration = readonly [property: string, value: string];
+export function containerDeclarations(c: FlexContainer, gapUnit: GapUnit): Declaration[]
+export function itemDeclarations(item: FlexItem): Declaration[]
+export interface FlexOptions {
+  containerClass: string;
+  itemPrefix: string;
+  gapUnit: GapUnit;
+}
+export const defaultOptions = …
+export interface BuildProblem
+export type FlexBuild = { ok: true; css: string; html: string; classes: (string | null)[]; items: FlexItem[]; notes: string[] } | { ok: false; problems: BuildProblem[] };
+export function buildFlex(container: FlexContainer, items: FlexItem[], options: FlexOptions): FlexBuild
+export function flexNotes(c: FlexContainer, items: FlexItem[]): string[]
+export interface FlexPreset
+export const FLEX_PRESETS: FlexPreset[] = [
+export function applyPreset(p: FlexPreset): { container: FlexContainer; items: FlexItem[] }
+```
+
+**src/lib/css/gradient.ts**
+```ts
+export type GradientKind = 'linear' | 'radial' | 'conic';
+export type RadialShape = 'circle' | 'ellipse';
+export type RadialSize = 'closest-side' | 'closest-corner' | 'farthest-side' | 'farthest-corner';
+export type Interpolation = 'default' | 'oklab' | 'oklch' | 'srgb-linear' | 'hsl';
+export type PositionUnit = '%' | 'px';
+export interface GradientStop
+export interface GradientSpec
+export interface StopProblem
+export type GradientResult =
+  | { ok: true; value: string; notes: string[] }
+  | { ok: false; message: string; problems: StopProblem[] };
+export const MAX_STOPS = 12;
+export const MIN_STOPS = 2;
+export const defaultSpec = …
+export function buildGradient(spec: GradientSpec, format: OutColor = 'hex'): GradientResult
+export function gradientDeclaration(spec: GradientSpec, value: string, { property, fallback, format }: { property: 'background' | 'background-image'; fallback: boolean; format: OutColor }): string
+export function sortStops(stops: GradientStop[]): GradientStop[]
+export function spreadStops(stops: GradientStop[]): GradientStop[]
+export function randomSpec(rand: () => number, base: GradientSpec = defaultSpec()): GradientSpec
+```
+
+**src/lib/css/grid.ts**
+```ts
+export const ALIGN_BOX = ['stretch', 'start', 'end', 'center'] as const;
+export const ALIGN_SELF_BOX = ['auto', ...ALIGN_BOX] as const;
+export const CONTENT = ['stretch', 'start', 'end', 'center', 'space-between', 'space-around', 'space-evenly'] as const;
+export const AUTO_FLOWS = ['row', 'column', 'row dense', 'column dense'] as const;
+export type AlignBox = …
+export type AlignSelfBox = …
+export type Content = …
+export type AutoFlow = …
+export interface GridContainer
+export interface GridItem
+export const MAX_ITEMS = 12;
+export const MAX_REPEAT = 1000;
+export const MAX_LINE = 10000;
+export const defaultContainer = …
+export const newItem = …
+export interface TrackInfo
+export function checkTracks(text: string, kind: 'template' | 'auto'): Checked<TrackInfo>
+export type Line = { kind: 'auto' } | { kind: 'line'; n: number } | { kind: 'span'; n: number } | { kind: 'name'; name: string };
+export interface CheckedLine
+export function checkLine(text: string, names: readonly string[] | null): Checked<CheckedLine>
+export interface ItemProblem
+export interface CleanItem extends GridItem
+export function checkItem(item: GridItem, colNames: readonly string[] | null, rowNames: readonly string[] | null): { ok: true; value: CleanItem } | { ok: false; problems: ItemProblem[] }
+export function placement(start: string, end: string): string | null
+export function itemDeclarations(item: CleanItem): Declaration[]
+export interface CleanContainer
+export interface ContainerProblem
+export function checkContainer(c: GridContainer): { ok: true; value: CleanContainer } | { ok: false; problems: ContainerProblem[] }
+export function containerDeclarations(c: GridContainer, gapUnit: GapUnit): Declaration[]
+export interface GridOptions {
+  containerClass: string;
+  itemPrefix: string;
+  gapUnit: GapUnit;
+}
+export const defaultOptions = …
+export interface BuildProblem
+export type GridBuild = { ok: true; css: string; html: string; classes: (string | null)[]; notes: string[] } | { ok: false; problems: BuildProblem[] };
+export function buildGrid(container: GridContainer, items: GridItem[], options: GridOptions): GridBuild
+export function gridNotes(cc: CleanContainer, items: CleanItem[]): string[]
+export interface GridPreset
+export const GRID_PRESETS: GridPreset[] = [
+export function applyPreset(p: GridPreset): { container: GridContainer; items: GridItem[] }
+```
+
+**src/lib/css/radius.ts**
+```ts
+export type Corner = 'tl' | 'tr' | 'br' | 'bl';
+export type RadiusUnit = 'px' | '%';
+export interface Radius
+export type Radii = Record<Corner, Radius>;
+export const CORNERS: readonly Corner[] = ['tl', 'tr', 'br', 'bl'];
+export const ROOT_PX = 16;
+export const uniform = …
+export const cornerRadii = …
+export function shorthand(values: [number, number, number, number], unit: RadiusUnit): string[]
+export function buildRadius(radii: Radii, unit: RadiusUnit): string
+export const radiusDeclaration = …
+export interface Effective
+export function effectiveRadii(radii: Radii, unit: RadiusUnit, width: number, height: number): Effective
+export type ParseRadiusResult = { ok: true; radii: Radii; unit: RadiusUnit; notes: string[] } | { ok: false; message: string };
+export function parseBorderRadius(input: string): ParseRadiusResult
+export interface RadiusPreset
+export const RADIUS_PRESETS: RadiusPreset[] = [
+```
+
+**src/lib/css/scan.ts**
+```ts
+export type RangeKind = 'value' | 'media';
+export type Range = readonly [start: number, end: number, kind: RangeKind];
+export function convertibleRanges(css: string): Range[]
+export interface RewriteResult {
+  text: string;
+  /** How many matches the replacer changed. */
+  changed: number;
+  /** How many matches it left alone (it returned null). */
+  skipped: number;
+}
+export function rewriteCss(css: string, pattern: RegExp, replace: (match: RegExpExecArray, kind: RangeKind) => string | null): RewriteResult
+```
+
+**src/lib/css/shadow.ts**
+```ts
+export interface ShadowLayer
+export type LengthUnit = 'px' | 'rem';
+export const MAX_LAYERS = 8;
+export const ROOT_PX = 16;
+export const newLayer = …
+export interface ShadowProblem
+export type ShadowResult = { ok: true; value: string; notes: string[] } | { ok: false; message: string; problems: ShadowProblem[] };
+export function layerText(layer: ShadowLayer, color: Rgba, format: OutColor, unit: LengthUnit): string
+export function buildShadow(layers: ShadowLayer[], format: OutColor = 'hex', unit: LengthUnit = 'px'): ShadowResult
+export function shadowDeclaration(value: string): string
+export function splitTopLevel(text: string, sep: string): string[]
+export type ParseShadowResult = { ok: true; layers: ShadowLayer[]; notes: string[] } | { ok: false; message: string };
+export function parseBoxShadow(input: string): ParseShadowResult
+export function layerAlpha(layer: ShadowLayer): number | null
+export function withAlpha(layer: ShadowLayer, alpha: number): ShadowLayer
+export const SHADOW_PRESETS: Array<{ id: string; layers: ShadowLayer[] }> = [
+```
+
+**src/lib/css/units.ts**
+```ts
+export type Direction = 'px-to-rem' | 'rem-to-px';
+export interface UnitOptions {
+  /** Pixels in 1rem. */
+  base: number;
+  /** Digits after the decimal point in the result. */
+  precision: number;
+  /** px → rem only: values up to this many pixels stay in px (hairlines such as a 1px border). 0 converts everything. */
+  keepAtMost: number;
+}
+export function formatNumber(n: number, precision: number): string
+export interface Converted
+export function convertOne(value: number, dir: Direction, o: UnitOptions): Converted | null
+export interface LineResult {
+  input: string;
+  output: string;
+  changed: number;
+  skipped: number;
+}
+export interface ValuesResult {
+  lines: LineResult[];
+  changed: number;
+  skipped: number;
+}
+export function convertValues(text: string, dir: Direction, o: UnitOptions): ValuesResult
+export interface CssResult {
+  text: string;
+  changed: number;
+  skipped: number;
+}
+export const MEDIA_QUERY_BASE = 16;
+export function convertCss(css: string, dir: Direction, o: UnitOptions): CssResult
+export const COMMON_PX = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 96] as const;
+export function referenceRows(base: number, precision = 4): Array<{ px: number; rem: string }>
+export const COMMON_REM = [0.25, 0.5, 0.75, 0.875, 1, 1.125, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6] as const;
+export function referenceRemRows(base: number, precision = 4): Array<{ rem: number; px: string }>
+```
+
 **src/lib/cx.ts**
 ```ts
 export function cx(...parts: Array<string | false | null | undefined>): string
@@ -378,12 +984,170 @@ export function formatNumber(n: number, locale = 'en'): string
 export function percentChange(after: number, before: number): string
 ```
 
+**src/lib/formats/csv.ts**
+```ts
+export type Delimiter = ',' | ';' | '\t' | '|';
+export const DELIMITERS: readonly Delimiter[] = [',', ';', '\t', '|'];
+export interface CsvError
+export interface CsvReadOptions {
+  delimiter: Delimiter | 'auto';
+  /** Drop blank lines and rows whose fields are all empty. */
+  skipEmpty: boolean;
+  /** Trim spaces around every field. */
+  trim: boolean;
+}
+export type CsvRead = { ok: true; rows: string[][]; delimiter: Delimiter } | { ok: false; error: CsvError };
+export function detectDelimiter(text: string): Delimiter
+export function readCsv(input: string, o: CsvReadOptions): CsvRead
+export interface CsvToJsonOptions {
+  /** The first row holds the column names. */
+  header: boolean;
+  /** Turn numbers and true/false into JSON numbers and booleans (everything else stays a string). */
+  infer: boolean;
+  emptyAs: 'string' | 'null';
+  /** 0 = compact. */
+  indent: number | '\t' | 0;
+}
+export interface CsvToJsonResult {
+  json: string;
+  records: number;
+  columns: number;
+  notes: Array<{ kind: 'info' | 'warning'; text: string }>;
+}
+export function convertField(value: string, infer: boolean, emptyAs: 'string' | 'null'): { node: JsonNode; longNumber: boolean }
+export function csvRowsToJson(rows: string[][], o: CsvToJsonOptions): CsvToJsonResult
+export interface JsonToCsvOptions {
+  delimiter: Delimiter;
+  quoteAll: boolean;
+  eol: '\n' | '\r\n';
+  /** Turn nested objects into dotted columns (`address.city`). */
+  flatten: boolean;
+  /** What to do with arrays inside a record. */
+  arrays: 'json' | 'join' | 'index';
+  /** Write a header row (the column names). */
+  header: boolean;
+  /** Start the file with a UTF-8 byte order mark, which makes Excel read non-English text correctly. */
+  bom: boolean;
+  /** Prefix text cells starting with = + - @ (or tab / CR) with an apostrophe, so spreadsheets do not run them as formulas. */
+  guard: boolean;
+}
+export type JsonToCsv =
+export function jsonToCsv(input: string, o: JsonToCsvOptions): JsonToCsv
+```
+
+**src/lib/formats/xml.ts**
+```ts
+export interface XmlAttr
+export interface XmlElement
+export interface XmlText
+export interface XmlComment
+export interface XmlCdata
+export interface XmlPi
+export interface XmlDoctype
+export type XmlNode = XmlElement | XmlText | XmlComment | XmlCdata | XmlPi | XmlDoctype;
+export interface XmlDeclaration
+export interface XmlDocument
+export interface XmlError
+export interface XmlWarning
+export interface XmlStats
+export type XmlParse = { ok: true; doc: XmlDocument; warnings: XmlWarning[]; stats: XmlStats } | { ok: false; error: XmlError };
+export const XML_MAX_DEPTH = 1000;
+export function parseXml(source: string): XmlParse
+export interface XmlPrintOptions {
+  /** One indentation step: spaces or a tab. */
+  indent: string;
+  /** `keep` leaves `<a/>` and `<a></a>` as written. */
+  emptyElements: 'keep' | 'self-close' | 'expand';
+  /** Put each attribute on its own line when the tag is longer than this many characters (0 = never). */
+  wrapAttributes: number;
+  sortAttributes: boolean;
+  keepComments: boolean;
+  keepDeclaration: boolean;
+}
+export const DEFAULT_PRINT: XmlPrintOptions = { indent: '  ', emptyElements: 'keep', wrapAttributes: 0, sortAttributes: false, keepComments: true, keepDeclaration: true };
+export function declarationText(d: XmlDeclaration): string
+export function minifyXml(doc: XmlDocument, o: Pick<XmlPrintOptions, 'keepComments' | 'keepDeclaration'>): string
+export interface PrintResult {
+  text: string;
+  /** Elements whose text and tags were left exactly as written because they mix text with child elements, or are xml:space="preserve". */
+  untouched: number;
+}
+export function printXml(doc: XmlDocument, options: XmlPrintOptions): PrintResult
+```
+
+**src/lib/formats/yaml.ts**
+```ts
+export interface YamlError
+export interface YamlNote
+export const YAML_MAX_VALUES = 500_000;
+export interface YamlFormatOptions {
+  indent: 2 | 4;
+  /** Indent list items under their key (`key:\n  - a`) instead of aligning them with it. */
+  indentSeq: boolean;
+  sortKeys: boolean;
+  /** Fold plain text longer than this many characters; 0 never folds. */
+  lineWidth: number;
+  /** Write every list and mapping in block style (turns `[a, b]` and `{a: 1}` into indented lines). */
+  blockStyle: boolean;
+}
+export type YamlFormat = { ok: true; text: string; documents: number; notes: YamlNote[] } | { ok: false; error: YamlError };
+export interface SortOutcome
+export function formatYaml(input: string, o: YamlFormatOptions): YamlFormat
+export interface YamlToJsonOptions {
+  indent: number | '\t' | 0;
+  sortKeys: boolean;
+  /** Resolve `<<: *anchor` merge keys (YAML 1.1 behaviour used by docker-compose, Ansible and many CI files). */
+  merge: boolean;
+}
+export type YamlToJson = { ok: true; json: string; documents: number; notes: YamlNote[] } | { ok: false; error: YamlError };
+export function yamlToJson(input: string, o: YamlToJsonOptions): YamlToJson
+export interface JsonToYamlOptions {
+  indent: 2 | 4;
+  indentSeq: boolean;
+  sortKeys: boolean;
+  lineWidth: number;
+  /** Put quotes around strings that YAML 1.1 parsers read as something else: yes, no, on, off, y, n, 1:30, dates… */
+  quoteAmbiguous: boolean;
+}
+export type JsonToYaml =
+export function jsonToYaml(input: string, o: JsonToYamlOptions): JsonToYaml
+```
+
 **src/lib/highlight.ts**
 ```ts
 export function resolveLanguage(lang: string | undefined): string | null
 export function escapeHtml(text: string): string
 export const MAX_HIGHLIGHT_CHARS = 150_000;
 export function highlightCode(code: string, lang?: string): string
+```
+
+**src/lib/ids/hashes.ts**
+```ts
+export function md5(data: Uint8Array): Uint8Array
+export function sha1(data: Uint8Array): Uint8Array
+```
+
+**src/lib/ids/uuid.ts**
+```ts
+export type Rng = …
+export const defaultRng: Rng = …
+export const NIL_UUID = '00000000-0000-0000-0000-000000000000';
+export const MAX_UUID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+export const NAMESPACES =
+export function bytesToUuid(b: Uint8Array): string
+export type ParsedUuid = { ok: true; bytes: Uint8Array } | { ok: false; reason: string };
+export function parseUuid(text: string): ParsedUuid
+export interface UuidFormat
+export function formatUuid(uuid: string, f: UuidFormat): string
+export function uuidV4(rng: Rng = defaultRng): string
+export const uuidV3 = …
+export const uuidV5 = …
+export function buildUuidV7(unixMs: number, randA: number, randB: bigint): string
+export function createUuidV7Generator(rng: Rng = defaultRng, clock: () => number = Date.now): () => string
+export function buildUuidV1(unixMs: number, sub: number, clockSeq: number, node: Uint8Array): string
+export function createUuidV1Generator(rng: Rng = defaultRng, clock: () => number = Date.now): () => string
+export interface UuidInfo
+export function inspectUuid(bytes: Uint8Array): UuidInfo
 ```
 
 **src/lib/locale-routing.ts**
@@ -493,10 +1257,211 @@ export function useFavorites(key: string)
 export function useRecent(key: string, max = 12)
 ```
 
+**src/lib/text/case.ts**
+```ts
+export type CaseKind = 'upper' | 'lower' | 'title' | 'capitalize' | 'sentence' | 'camel' | 'pascal' | 'snake' | 'constant' | 'kebab' | 'train' | 'dot' | 'path' | 'alternating' | 'toggle';
+export const CASE_KINDS: readonly CaseKind[] = ['upper', 'lower', 'title', 'capitalize', 'sentence', 'camel', 'pascal', 'snake', 'constant', 'kebab', 'train', 'dot', 'path', 'alternating', 'toggle'];
+export function splitWords(text: string): string[]
+export function convertCase(text: string, kind: CaseKind): string
+export const hasCaselessScript = …
+```
+
+**src/lib/text/compare.ts**
+```ts
+export interface CompareOptions {
+  ignoreCase?: boolean;
+  trim?: boolean;
+}
+export interface RowComparison
+export function compareRows(a: string, b: string, options: CompareOptions = {}): RowComparison
+export interface ListComparison
+export function compareLists(a: string, b: string, options: CompareOptions & { ignoreEmpty?: boolean } = {}): ListComparison
+```
+
+**src/lib/text/counter.ts**
+```ts
+export interface TextStats
+export interface AnalyzeOptions {
+  readingWpm?: number;
+  speakingWpm?: number;
+  topN?: number;
+  ignoreStopWords?: boolean;
+}
+export function analyzeText(text: string, { readingWpm = 200, speakingWpm = 130, topN = 10, ignoreStopWords = false }: AnalyzeOptions = {}): TextStats
+export function formatDuration(seconds: number): string
+```
+
+**src/lib/text/diff.ts**
+```ts
+export type DiffMode = 'lines' | 'words' | 'chars';
+export type DiffKind = 'same' | 'add' | 'del';
+export interface DiffOptions {
+  mode: DiffMode;
+  ignoreCase?: boolean;
+  /** Lines mode: ignore differences in spaces and tabs. Words mode: ignore whitespace entirely. */
+  ignoreWhitespace?: boolean;
+}
+export interface DiffPart
+export interface DiffRow
+export interface DiffOutput
+export function computeDiff(original: string, modified: string, { mode, ignoreCase = false, ignoreWhitespace = false }: DiffOptions): DiffOutput | null
+export function unifiedPatch(original: string, modified: string, names: { original: string; modified: string } = { original: 'original.txt', modified: 'modified.txt' }, context = 3, timeoutMs = 10_000): string | null
+export interface SideBySideRow
+export function toSideBySide(rows: DiffRow[]): SideBySideRow[]
+```
+
+**src/lib/text/edit-history.ts**
+```ts
+export interface EditSnapshot
+export class EditHistory
+```
+
+**src/lib/text/markdown-edit.ts**
+```ts
+export type MarkdownAction = 'bold' | 'italic' | 'strike' | 'code' | 'link' | 'heading' | 'quote' | 'bullets' | 'numbers' | 'tasks' | 'codeblock' | 'table' | 'rule';
+export interface TextEdit
+export interface EditLabels
+export const DEFAULT_LABELS: EditLabels = { text: 'text', code: 'code', column: 'Column', cell: 'Cell' };
+export function applyEdit(value: string, edit: TextEdit): string
+export function markdownEdit(value: string, selStart: number, selEnd: number, action: MarkdownAction, labels: EditLabels = DEFAULT_LABELS): TextEdit
+```
+
+**src/lib/text/markdown-sanitize.ts**
+```ts
+export function sanitizeMarkdownHtml(html: string): string | null
+```
+
+**src/lib/text/markdown.ts**
+```ts
+export interface MarkdownOptions {
+  /** Treat a single line break as <br> (like GitHub comments). Off by default, like README files. */
+  breaks?: boolean;
+}
+export function markdownToHtml(source: string, { breaks = false }: MarkdownOptions = {}): string
+export function documentTitle(source: string, fallback = 'Document'): string
+export function guessLanguage(source: string): 'bn' | 'en'
+export function standalonePage(bodyHtml: string, title: string, lang = 'en'): string
+```
+
+**src/lib/text/whitespace.ts**
+```ts
+export interface WhitespaceOptions {
+  /** Remove spaces and tabs at the end of every line. */
+  trailing: boolean;
+  /** Remove spaces and tabs at the start of every line (this removes indentation). */
+  leading: boolean;
+  /** Replace runs of spaces by one space. */
+  collapse: boolean;
+  /** With `collapse`: leave a line's indentation alone. */
+  keepIndent: boolean;
+  tabs: 'keep' | 'spaces' | 'remove';
+  tabSize: number;
+  blankLines: 'keep' | 'collapse' | 'remove';
+  /** Non-breaking space and other Unicode spaces → normal space. */
+  unicodeSpaces: boolean;
+  /** Zero-width space, word joiner and byte-order mark. */
+  zeroWidth: boolean;
+  /** ZWNJ and ZWJ: these are meaningful in Bangla, Persian and emoji sequences. */
+  joiners: boolean;
+  /** Other control characters (not tab, line feed or carriage return). */
+  controls: boolean;
+  lineEndings: 'keep' | 'lf' | 'crlf';
+  /** Replace line breaks by a single space. */
+  joinLines: boolean;
+  /** Remove blank lines and spaces at the very start and end of the text. */
+  trimEnds: boolean;
+}
+export const DEFAULT_WHITESPACE: WhitespaceOptions =
+export type WhitespaceKey = 'trailing' | 'leading' | 'collapse' | 'tabs' | 'blankLines' | 'unicodeSpaces' | 'zeroWidth' | 'joiners' | 'controls' | 'lineEndings' | 'joinLines';
+export interface WhitespaceResult {
+  text: string;
+  report: Array<{ key: WhitespaceKey; count: number }>;
+}
+export function cleanWhitespace(input: string, options: Partial<WhitespaceOptions> = {}): WhitespaceResult
+```
+
+**src/lib/text-position.ts**
+```ts
+export function positionAt(text: string, index: number): { line: number; column: number }
+export function frameAt(text: string, index: number, width = 72): string
+export function findLoneSurrogate(text: string): number
+```
+
+**src/lib/time/timestamp.ts**
+```ts
+export type UnitId = 's' | 'ms' | 'us' | 'ns';
+export type UnitChoice = 'auto' | UnitId;
+export const UNIT_IDS: readonly UnitId[] = ['s', 'ms', 'us', 'ns'];
+export const UNIT_NS: Record<UnitId, bigint> = { s: 1_000_000_000n, ms: 1_000_000n, us: 1_000n, ns: 1n };
+export const UNIT_NAME: Record<UnitId, string> = { s: 'seconds', ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds' };
+export type Precision = 0 | 3 | 6 | 9;
+export const MAX_MS = 8_640_000_000_000_000;
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+export interface Failure
+export interface Note
+export function floorDiv(a: bigint, b: bigint): bigint
+export function mod(a: bigint, b: bigint): bigint
+export function msOf(ns: bigint): number
+export function toUnit(ns: bigint, unit: UnitId): string
+export function precisionFor(ns: bigint): Precision
+export function detectUnit(integerDigits: string): UnitId
+export interface TimestampParse
+export function parseTimestamp(raw: string, choice: UnitChoice): TimestampParse | Failure
+export function utcFromParts(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): number
+export interface Wall
+export function utcParts(ms: number): Wall
+export function isLeapYear(year: number): boolean
+export function daysInMonth(year: number, month: number): number
+export function dayOfYear(year: number, month: number, day: number): number
+export function isoWeek(year: number, month: number, day: number): { year: number; week: number }
+export function isValidZone(zone: string): boolean
+export function listZones(): string[]
+export function localZone(): string
+export function offsetSeconds(zone: string, ms: number): number
+export interface WallResolution
+export function wallToInstant(zone: string, wallMs: number): WallResolution
+export interface ZoneInfo
+export function zoneInfo(zone: string, ms: number): ZoneInfo
+export function formatYear(year: number): string
+export function formatOffset(offsetSec: number, colon = true): string
+export function isoString(ns: bigint, offsetSec: number, precision: Precision, useZ = true): string
+export function rfc2822String(ms: number, offsetSec: number): string
+export function httpDateString(ms: number): string
+export function humanString(ms: number, offsetSec: number): string
+export type RelativeLocale = 'en' | 'bn';
+export function relativeText(targetMs: number, nowMs: number, locale: RelativeLocale = 'en'): string
+export interface DateParse
+export function parseDateText(raw: string, zone: string, nowMs: number): DateParse | Failure
+export interface Interpreted
+export function interpret(raw: string, options: { unit: UnitChoice; zone: string; nowMs: number }): Interpreted | Failure
+export interface Breakdown
+export function breakdown(ns: bigint, zone: string, precision: Precision): Breakdown
+export type BatchTarget = 'iso-utc' | 'iso-zone' | 'rfc2822' | 'http' | 'unix-s' | 'unix-ms' | 'unix-us' | 'unix-ns' | 'human';
+export const BATCH_TARGETS: readonly BatchTarget[] = ['iso-utc', 'iso-zone', 'rfc2822', 'http', 'unix-s', 'unix-ms', 'unix-us', 'unix-ns', 'human'];
+export const MAX_BATCH_LINES = 5000;
+export interface BatchResult {
+  /** One line per input line, in the same order (blank stays blank). */
+  output: string;
+  converted: number;
+  failed: { line: number; message: string }[];
+  /** Lines after the limit that were not converted. */
+  skipped: number;
+}
+export function convertLines(text: string, o: { unit: UnitChoice; zone: string; nowMs: number; target: BatchTarget; keepInput: boolean }): BatchResult
+```
+
 **src/lib/tr.ts**
 ```ts
 export const tr = …
 export function formatDate(iso: string, locale: Locale): string
+```
+
+**src/lib/use-live-text.ts**
+```ts
+export const SETTLE_MS = 200;
+export function useSettledText(value: string, delay = SETTLE_MS): string
+export function useLiveText(value: string): string
 ```
 
 ## src/i18n
@@ -668,29 +1633,79 @@ export interface SnippetCategory
 export interface Snippet
 ```
 
+**src/data/tools/api-web-network.ts**
+```ts
+export const apiWebNetworkTools: ToolMeta[] = [];
+```
+
+**src/data/tools/api-web-reference.ts**
+```ts
+export const apiWebReferenceTools: ToolMeta[] = [];
+```
+
 **src/data/tools/api-web.ts**
 ```ts
-export const apiWebTools: ToolMeta[] = [];
+export const apiWebTools: ToolMeta[] = [...apiWebReferenceTools, ...apiWebNetworkTools];
+```
+
+**src/data/tools/encoding-codec.ts**
+```ts
+export const encodingCodecTools: ToolMeta[] = [
+```
+
+**src/data/tools/encoding-misc.ts**
+```ts
+export const encodingMiscTools: ToolMeta[] = [
 ```
 
 **src/data/tools/encoding.ts**
 ```ts
-export const encodingTools: ToolMeta[] = [];
+export const encodingTools: ToolMeta[] = [...encodingCodecTools, ...encodingMiscTools];
+```
+
+**src/data/tools/frontend-code-assets.ts**
+```ts
+export const frontendCodeAssetTools: ToolMeta[] = [];
+```
+
+**src/data/tools/frontend-code-format.ts**
+```ts
+export const frontendCodeFormatTools: ToolMeta[] = [
 ```
 
 **src/data/tools/frontend-code.ts**
 ```ts
-export const frontendCodeTools: ToolMeta[] = [];
+export const frontendCodeTools: ToolMeta[] = [...frontendCodeFormatTools, ...frontendCodeAssetTools];
+```
+
+**src/data/tools/frontend-design-color.ts**
+```ts
+export const frontendDesignColorTools: ToolMeta[] = [
+```
+
+**src/data/tools/frontend-design-css.ts**
+```ts
+export const frontendDesignCssTools: ToolMeta[] = [
 ```
 
 **src/data/tools/frontend-design.ts**
 ```ts
-export const frontendDesignTools: ToolMeta[] = [];
+export const frontendDesignTools: ToolMeta[] = [...frontendDesignCssTools, ...frontendDesignColorTools];
+```
+
+**src/data/tools/generators-files.ts**
+```ts
+export const generatorsFilesTools: ToolMeta[] = [];
+```
+
+**src/data/tools/generators-random.ts**
+```ts
+export const generatorsRandomTools: ToolMeta[] = [];
 ```
 
 **src/data/tools/generators.ts**
 ```ts
-export const generatorTools: ToolMeta[] = [];
+export const generatorTools: ToolMeta[] = [...generatorsRandomTools, ...generatorsFilesTools];
 ```
 
 **src/data/tools/index.ts**
@@ -704,7 +1719,7 @@ export const categoryOf = …
 
 **src/data/tools/text-data-formats.ts**
 ```ts
-export const formatTools: ToolMeta[] = [];
+export const formatTools: ToolMeta[] = [
 ```
 
 **src/data/tools/text-data-json.ts**
@@ -714,7 +1729,7 @@ export const jsonTools: ToolMeta[] = [
 
 **src/data/tools/text-data-text.ts**
 ```ts
-export const textTools: ToolMeta[] = [];
+export const textTools: ToolMeta[] = [
 ```
 
 **src/data/tools/text-data.ts**
@@ -753,9 +1768,19 @@ export type ToolLoader = …
 export type ToolLoaderMap = Partial<Record<ToolSlug, ToolLoader>>;
 ```
 
+**src/data/tools/validation-checks.ts**
+```ts
+export const validationChecksTools: ToolMeta[] = [];
+```
+
+**src/data/tools/validation-sandbox.ts**
+```ts
+export const validationSandboxTools: ToolMeta[] = [];
+```
+
 **src/data/tools/validation.ts**
 ```ts
-export const validationTools: ToolMeta[] = [];
+export const validationTools: ToolMeta[] = [...validationChecksTools, ...validationSandboxTools];
 ```
 
 ## src/types

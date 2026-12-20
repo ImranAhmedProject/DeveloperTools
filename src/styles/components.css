@@ -227,3 +227,24 @@ html[lang='bn'] .table th { text-transform: none; letter-spacing: 0; }
 .diff-inline ins { background: var(--success-soft); color: var(--success); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .diff-inline del { background: var(--danger-soft); color: var(--danger); text-decoration: line-through; }
 .cmp-row[data-equal='false'] td { background: var(--warning-soft); }
+
+/* ───────── generator tools (gradient, shadow, radius, flexbox, grid, clamp) ───────── */
+.subcard { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.subcard__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.subcard__title { margin: 0; font-size: var(--fs-sm); font-weight: 650; }
+.preview { position: relative; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+.preview--checker { background-image: conic-gradient(var(--surface-3) 25%, transparent 25% 50%, var(--surface-3) 50% 75%, transparent 75%); background-size: 12px 12px; }
+.preview__fill { width: 100%; height: 100%; }
+.dirpad { display: grid; grid-template-columns: repeat(3, var(--touch, 2.5rem)); gap: 0.25rem; width: max-content; }
+.dirpad .btn { min-width: 0; padding: 0; font-size: 1.1rem; line-height: 1; }
+.dirpad__mid { display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim); }
+.colorfield { display: flex; align-items: flex-end; gap: var(--space-2); min-width: 0; }
+.colorfield > .field { flex: 1 1 auto; min-width: 0; }
+.colorwell { flex: none; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: transparent; cursor: pointer; }
+.colorwell::-webkit-color-swatch-wrapper { padding: 2px; }
+.colorwell::-webkit-color-swatch { border: 0; border-radius: calc(var(--radius-m) - 3px); }
+.colorwell::-moz-color-swatch { border: 0; border-radius: calc(var(--radius-m) - 3px); }
+.sliderfield { display: grid; gap: 0.35rem; min-width: 0; }
+.sliderfield__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.sliderfield__num { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; }
+.sliderfield__num .input { width: 5.5rem; min-height: 2.25rem; padding: 0.25rem 0.5rem; text-align: right; }

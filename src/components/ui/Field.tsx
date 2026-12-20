@@ -1,5 +1,5 @@
 'use client';
-import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { cloneElement, isValidElement, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cx } from '@/lib/cx';
 
 interface FieldShellProps {
@@ -10,14 +10,35 @@ interface FieldShellProps {
   children: ReactNode;
 }
 
-/** Label + control + hint/error. The label wraps the control, so the name is announced and clicking the label focuses it. */
+interface ControlProps {
+  'aria-labelledby'?: string;
+  'aria-describedby'?: string;
+}
+
+/**
+ * Label + control + hint/error. The label wraps the control, so clicking the label focuses it.
+ *
+ * The control is named by the label text alone (aria-labelledby) and the hint or error is attached as its
+ * description (aria-describedby). Without that, a screen reader would read the hint, or the whole error message,
+ * as part of the field's name.
+ */
 export function Field({ label, hint, error, className, children }: FieldShellProps) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const noteId = `${id}-note`;
+  const hasNote = Boolean(hint || error);
+  const control = isValidElement<ControlProps>(children)
+    ? cloneElement(children, {
+        'aria-labelledby': children.props['aria-labelledby'] ?? labelId,
+        'aria-describedby': children.props['aria-describedby'] ?? (hasNote ? noteId : undefined)
+      })
+    : children;
   return (
     <label className={cx('field', className)}>
-      <span className="field__label">{label}</span>
-      {children}
-      {hint && !error ? <span className="field__hint">{hint}</span> : null}
-      {error ? <span className="field__error" role="alert">{error}</span> : null}
+      <span className="field__label" id={labelId}>{label}</span>
+      {control}
+      {hint && !error ? <span className="field__hint" id={noteId}>{hint}</span> : null}
+      {error ? <span className="field__error" id={noteId} role="alert">{error}</span> : null}
     </label>
   );
 }
@@ -116,16 +137,116 @@ interface RangeFieldProps {
   className?: string;
 }
 
-/** Slider with a live numeric read-out. */
+/**
+ * Slider with a live numeric read-out.
+ *
+ * Note: a label that contains an <output> before the <input> would label the <output> (the first labelable
+ * element inside it), leaving the slider unnamed. So the label points at the input explicitly, the name is just the
+ * label text, and the read-out is hidden from screen readers because the slider already announces its own value.
+ */
 export function RangeField({ label, min, max, step = 1, value, onChange, unit = '', className }: RangeFieldProps) {
+  const id = useId();
+  const text = `${value}${unit}`;
   return (
-    <label className={cx('field', className)}>
+    <label className={cx('field', className)} htmlFor={`${id}-input`}>
       <span className="field__label row row--between">
-        <span>{label}</span>
-        <output className="mono tnum dim">{value}{unit}</output>
+        <span id={`${id}-label`}>{label}</span>
+        <output htmlFor={`${id}-input`} aria-hidden="true" className="mono tnum dim">{text}</output>
       </span>
-      <input className="input" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input
+        id={`${id}-input`}
+        className="input"
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-labelledby={`${id}-label`}
+        aria-valuetext={text}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </label>
+  );
+}
+
+interface SliderFieldProps {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  /** Range of the slider. Typing a value outside it widens the slider (unless a hard limit says no). */
+  min: number;
+  max: number;
+  step?: number;
+  /** Shown beside the number box, e.g. px, %, °. */
+  unit?: string;
+  /** Absolute limits for typed values. Typed numbers beyond them are pulled back to the limit. */
+  hardMin?: number;
+  hardMax?: number;
+  disabled?: boolean;
+  className?: string;
+}
+
+/**
+ * A slider with a number box beside it, so a value can be dragged or typed exactly. Both controls are named by the
+ * same label (they have different roles: slider and spin button). The box keeps what is being typed until it loses
+ * focus, so "-" or "1." can be typed without the value jumping.
+ */
+export function SliderField({ label, value, onChange, min, max, step = 1, unit, hardMin, hardMax, disabled, className }: SliderFieldProps) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const limit = (n: number) => Math.min(hardMax ?? Infinity, Math.max(hardMin ?? -Infinity, n));
+  const lo = Math.min(min, value);
+  const hi = Math.max(max, value);
+  const text = `${value}${unit ?? ''}`;
+  return (
+    <div className={cx('sliderfield', className)}>
+      <div className="sliderfield__head">
+        <label className="field__label" id={`${id}-label`} htmlFor={`${id}-range`}>
+          {label}
+        </label>
+        <span className="sliderfield__num">
+          <input
+            className="input mono"
+            type="number"
+            inputMode="decimal"
+            aria-labelledby={`${id}-label`}
+            value={draft ?? String(value)}
+            min={hardMin}
+            max={hardMax}
+            step={step}
+            disabled={disabled}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setDraft(raw);
+              const n = Number(raw);
+              if (raw.trim() !== '' && Number.isFinite(n)) onChange(limit(n));
+            }}
+            onBlur={() => setDraft(null)}
+          />
+          {unit ? (
+            <span className="dim small" aria-hidden="true">
+              {unit}
+            </span>
+          ) : null}
+        </span>
+      </div>
+      <input
+        id={`${id}-range`}
+        className="input"
+        type="range"
+        min={lo}
+        max={hi}
+        step={step}
+        value={value}
+        aria-labelledby={`${id}-label`}
+        aria-valuetext={text}
+        disabled={disabled}
+        onChange={(e) => {
+          setDraft(null);
+          onChange(Number(e.target.value));
+        }}
+      />
+    </div>
   );
 }
 

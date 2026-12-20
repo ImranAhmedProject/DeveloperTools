@@ -63,6 +63,33 @@ export default function MyTool() { const { m, t } = useI18n(); … }
   through DOMPurify (`await import('dompurify')`); render user SVG/HTML only via `<img src=blob:|data:>` or the sandbox iframe; use `URL.createObjectURL`
   and revoke it; use `crypto.getRandomValues` (never `Math.random`) for anything security-related.
 
+### 2b · Text in, text out: `TextTool` (`src/tools/shared/TextTool.tsx`)
+
+Most formatters, converters and minifiers need the same screen: an input editor (with **Sample**, **Paste**, **Upload**, **Clear**), an options panel,
+a result with **Copy** / **Download** / **Use as input**, statistics, notes and a specific error with line, column and excerpt. Do not rebuild it:
+write a *runner* and hand `TextTool` a config.
+
+```tsx
+const config: AsyncTextToolConfig = {          // or TextToolConfig when the work is synchronous and fast
+  inputLabel: { en: 'CSS', bn: 'CSS' }, outputLabel: { en: 'Minified CSS', bn: 'মিনিফাই করা CSS' },
+  placeholder: { en: 'Paste CSS here…', bn: 'এখানে CSS পেস্ট করুন…' },
+  samples: [{ text: SAMPLE }, { label: { en: 'Invalid sample', bn: 'ভুল নমুনা' }, text: INVALID }],   // a sample may carry `options`
+  options: [check('restructure', 'Merge rules', 'রুল মার্জ', false)],   // segmented | select | check | number | text; `visible(values)` hides one
+  runAsync: runCssMinify,                      // (input, options) => Promise<RunResult>;  sync tools use `run` instead
+  filename: 'styles.min.css', mime: 'text/css', accept: '.css', swappable: true, maxChars: 1_000_000, wrapOutput: true
+};
+export default function CssMinifier() { return <TextTool config={config} />; }
+```
+
+* A runner returns `{ ok: true, output, stats?, notes? }` or `{ ok: false, error: { message, hint?, line?, column?, frame? } }`. Never throw.
+* **Heavy libraries (Prettier, Terser, csso, svgo …) go behind `runAsync` and a dynamic `import()`** inside the library function, so the
+  tool page ships without them and the browser downloads them only when the first result is needed. While the answer is pending the result
+  panel says "Working…" and an out-of-date answer is never shown or copied.
+* Keep the sample texts in a `samples.ts` next to the component and test every one of them (`runners.test.ts`): the valid ones must succeed,
+  the invalid ones must fail with the line you promise in the guide.
+* Test hints for browsers: Playwright's `fill()` on a very large textarea is quadratic in Chromium (it uses `execCommand('insertText')`),
+  so paste big inputs in tests by setting the value with the native setter and dispatching an `input` event, as a real paste does.
+
 ## 3 · Metadata: `src/data/tools/<your-file>.ts`
 
 ```ts

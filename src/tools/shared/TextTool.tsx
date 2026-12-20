@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { CheckField, NumberField, SegmentedControl, SelectField, TextField } from '@/components/ui/Field';
 import { FileButton } from '@/components/ui/FileButton';
@@ -44,7 +44,7 @@ export type RunResult =
   | { ok: true; output: string; stats?: Array<{ label: Msg; value: string }>; notes?: Array<{ kind: 'info' | 'warning'; text: Msg }> }
   | { ok: false; error: ToolError };
 
-export interface TextToolConfig {
+interface TextToolBase {
   /** Names the input panel (default: "Input"). */
   inputLabel?: Bi;
   placeholder: Bi;
@@ -52,8 +52,6 @@ export interface TextToolConfig {
   /** Sample inputs. The first one is the main "Sample" button; the others get their own labelled buttons. */
   samples: ReadonlyArray<{ label?: Bi; text: string; /** Option values that go with this sample (for example the mode it is meant for). */ options?: OptionValues }>;
   options?: ReadonlyArray<OptionDef>;
-  /** Pure function: input and option values in, output or a specific error out. */
-  run: (input: string, options: OptionValues) => RunResult;
   outputLanguage?: string;
   inputLanguage?: string;
   filename: string | ((options: OptionValues) => string);
@@ -75,6 +73,21 @@ export interface TextToolConfig {
   notice?: (state: { input: string; options: OptionValues }) => ReactNode;
 }
 
+/** A tool whose logic is a pure, synchronous function: input and option values in, output or a specific error out. */
+export interface TextToolConfig extends TextToolBase {
+  run: (input: string, options: OptionValues) => RunResult;
+  runAsync?: undefined;
+}
+
+/**
+ * Same contract for work that has to be asynchronous (Prettier, Terser, SVGO load their code on first use). The result panel says
+ * "Working…" until the answer for the current input and options has arrived; answers for older input are discarded, never shown.
+ */
+export interface AsyncTextToolConfig extends TextToolBase {
+  run?: undefined;
+  runAsync: (input: string, options: OptionValues) => Promise<RunResult>;
+}
+
 const defaultsOf = (defs: ReadonlyArray<OptionDef> | undefined): OptionValues => Object.fromEntries((defs ?? []).map((d) => [d.id, d.default]));
 
 /**
@@ -82,7 +95,7 @@ const defaultsOf = (defs: ReadonlyArray<OptionDef> | undefined): OptionValues =>
  * live result with copy/download, statistics, warnings and a specific error with line/column and a hint. The logic stays in a pure `run`
  * function (unit-tested); this component only presents it. Nothing is stored.
  */
-export function TextTool({ config }: { config: TextToolConfig }) {
+export function TextTool({ config }: { config: TextToolConfig | AsyncTextToolConfig }) {
   const { m, t } = useI18n();
   const bi = (b: Bi): string => t(b.en, b.bn);
   const msg = (x: Msg): string => (typeof x === 'string' ? x : bi(x));
@@ -95,16 +108,40 @@ export function TextTool({ config }: { config: TextToolConfig }) {
   const maxChars = config.maxChars ?? 5_000_000;
   const tooLarge = input.length > maxChars;
 
-  const source = live ? { input: deferred, options } : ran;
-  const result = useMemo<RunResult | null>(() => {
-    if (!source || source.input.trim() === '' || source.input.length > maxChars) return null;
+  const source = useMemo(() => (live ? { input: deferred, options } : ran), [live, deferred, options, ran]);
+  const runnable = Boolean(source && source.input.trim() !== '' && source.input.length <= maxChars);
+  const failure = (error: unknown): RunResult => ({ ok: false, error: { message: error instanceof Error ? error.message : String(error), hint: t('This input could not be processed.', 'এই ইনপুট প্রক্রিয়া করা যায়নি।') } });
+  const syncResult = useMemo<RunResult | null>(() => {
+    if (!runnable || !source || !config.run) return null;
     try {
       return config.run(source.input, source.options);
     } catch (error) {
-      return { ok: false, error: { message: error instanceof Error ? error.message : String(error), hint: t('This input could not be processed.', 'এই ইনপুট প্রক্রিয়া করা যায়নি।') } };
+      return failure(error);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` only changes with the language, which remounts the tool
-  }, [source, config, maxChars]);
+  }, [runnable, source, config]);
+
+  // Asynchronous tools: an answer for older input or options is never shown (it could be copied by mistake), so the panel says "Working…" meanwhile.
+  const [asyncDone, setAsyncDone] = useState<{ source: typeof source; result: RunResult } | null>(null);
+  useEffect(() => {
+    const runAsync = config.runAsync;
+    if (!runAsync || !runnable || !source) return;
+    let cancelled = false;
+    runAsync(source.input, source.options).then(
+      (result) => {
+        if (!cancelled) setAsyncDone({ source, result });
+      },
+      (error: unknown) => {
+        if (!cancelled) setAsyncDone({ source, result: failure(error) });
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` only changes with the language, which remounts the tool
+  }, [runnable, source, config]);
+  const pending = Boolean(config.runAsync) && runnable && asyncDone?.source !== source;
+  const result: RunResult | null = config.runAsync ? (runnable && !pending ? (asyncDone?.result ?? null) : null) : syncResult;
 
   const set = (id: string, value: string | boolean | number) => setOptions((prev) => ({ ...prev, [id]: value }));
   const load = (text: string, withOptions?: OptionValues) => {
@@ -211,7 +248,7 @@ export function TextTool({ config }: { config: TextToolConfig }) {
           wrap={typeof config.wrapOutput === 'function' ? config.wrapOutput(options) : config.wrapOutput}
           filename={filename}
           mime={config.mime}
-          empty={error ? t('Fix the error to see the result.', 'ফলাফল দেখতে ত্রুটি ঠিক করুন।') : live || ran ? m.common.noOutput : t('Press “Run” to see the result.', 'ফলাফল দেখতে “চালান” চাপুন।')}
+          empty={error ? t('Fix the error to see the result.', 'ফলাফল দেখতে ত্রুটি ঠিক করুন।') : pending ? t('Working…', 'কাজ চলছে…') : live || ran ? m.common.noOutput : t('Press “Run” to see the result.', 'ফলাফল দেখতে “চালান” চাপুন।')}
           actions={
             <>
               {!live ? (

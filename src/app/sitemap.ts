@@ -8,7 +8,7 @@ import { ALL_TOOLS, TOOL_CATEGORIES, toolsInCategory } from '@/data/tools';
 import { absoluteUrl } from '@/lib/seo';
 
 /** The date the structure of the site (lists, tools, text) last changed. Update it with each release; pages with a review date use that instead. */
-const SITE_LASTMOD = '2026-12-09';
+const SITE_LASTMOD = '2026-12-20';
 
 interface Entry {
   path: string;
