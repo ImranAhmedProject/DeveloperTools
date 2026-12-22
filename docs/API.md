@@ -1162,6 +1162,140 @@ export function pathWithoutLocale(pathname: string): string
 export async function requireLocale(params: Promise<{ locale: string }>): Promise<Locale>
 ```
 
+**src/lib/qr/payloads.ts**
+```ts
+export type PayloadKind = 'text' | 'wifi' | 'email' | 'phone' | 'sms' | 'geo' | 'vcard';
+export const PAYLOAD_KINDS: readonly PayloadKind[] = ['text', 'wifi', 'email', 'phone', 'sms', 'geo', 'vcard'];
+export interface TextFields
+export type WifiSecurity = 'WPA' | 'WEP' | 'nopass';
+export interface WifiFields
+export interface EmailFields
+export interface PhoneFields
+export interface SmsFields
+export interface GeoFields
+export interface VcardFields
+export interface PayloadFields
+export const defaultFields: PayloadFields =
+export type PayloadResult = { ok: true; text: string; notes: string[] } | { ok: false; error: string };
+export const wifiEscape = …
+export const vcardEscape = …
+export function buildPayload<K extends PayloadKind>(kind: K, fields: PayloadFields[K]): PayloadResult
+```
+
+**src/lib/qr/qr.ts**
+```ts
+export type Ecc = 'L' | 'M' | 'Q' | 'H';
+export const ECC_LEVELS: readonly Ecc[] = ['L', 'M', 'Q', 'H'];
+export const ECC_RECOVERY: Record<Ecc, string> = { L: '7%', M: '15%', Q: '25%', H: '30%' };
+export const BYTE_CAPACITY: Record<Ecc, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+export const MAX_MARGIN = 20;
+export const MIN_PIXELS = 64;
+export const MAX_PIXELS = 4096;
+export interface QrSymbol
+export type QrResult = { ok: true; symbol: QrSymbol } | { ok: false; error: string };
+export function encodeQr(text: string, ecc: Ecc): QrResult
+export const totalModules = …
+export function qrPath(symbol: QrSymbol, margin: number): string
+export interface SvgOptions {
+  margin: number;
+  /** `#rrggbb` */
+  foreground: string;
+  /** `#rrggbb`, or null for a transparent background. */
+  background: string | null;
+  /** Adds width and height. Without it the SVG scales to its container. */
+  pixels?: number;
+  /** Adds `role="img"` and a title, for pages. Left out of downloaded files. */
+  title?: string;
+}
+export function qrSvg(symbol: QrSymbol, o: SvgOptions): string
+export function pixelLayout(symbol: QrSymbol, margin: number, requested: number): { scale: number; total: number; pixels: number }
+export function drawQr(ctx: CanvasRenderingContext2D, symbol: QrSymbol, o: { margin: number; scale: number; foreground: string; background: string | null }): void
+export function normalizeHex(input: string): string | null
+export interface ColorCheck
+export function checkColors(foreground: string, background: string | null): ColorCheck
+```
+
+**src/lib/random/lorem.ts**
+```ts
+export const LOREM_WORDS: readonly string[] = [...new Set(
+export const CLASSIC_OPENING = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua'.split(' ');
+export type LoremUnit = 'paragraphs' | 'sentences' | 'words';
+export type LoremFormat = 'text' | 'html';
+export const LOREM_LIMITS: Record<LoremUnit, number> = { paragraphs: 200, sentences: 1000, words: 10_000 };
+export interface LoremSettings
+export function generateLorem(s: LoremSettings, rng: Rng = pooled()): string
+```
+
+**src/lib/random/numbers.ts**
+```ts
+export const MAX_NUMBERS = 10_000;
+export const MAX_DECIMALS = 10;
+export interface NumberSettings
+export type NumberResult =
+  | { ok: true; values: string[]; /** The same numbers as whole multiples of 10^-decimals. */ scaled: number[]; decimals: number; /** How many different values the range holds. */ rangeSize: number }
+  | { ok: false; error: string };
+export function generateNumbers(s: NumberSettings, rng: Rng = pooled()): NumberResult
+export interface NumberSummary
+export function summarize(scaled: number[], decimals: number): NumberSummary | null
+```
+
+**src/lib/random/password.ts**
+```ts
+export const MIN_PASSWORD_LENGTH = 4;
+export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_PASSWORDS = 20;
+export interface PasswordSettings
+export const defaultPasswordSettings: PasswordSettings =
+export type Pools = { ok: true; pools: string[][]; all: string[] } | { ok: false; error: string };
+export function passwordPools(s: PasswordSettings): Pools
+export function passwordSpace(pools: string[][], length: number, noRepeat: boolean, requireEach: boolean): bigint
+export interface PasswordInfo
+export type Strength = 'very-weak' | 'weak' | 'fair' | 'strong' | 'very-strong';
+export function strengthOf(bits: number): Strength
+export type PasswordPlan = { ok: true; pools: string[][]; all: string[]; info: PasswordInfo } | { ok: false; error: string };
+export function planPasswords(s: PasswordSettings): PasswordPlan
+export function generatePassword(plan: Extract<PasswordPlan, { ok: true }>, s: PasswordSettings, rng: Rng = pooled()): string
+export type PasswordBatch = { ok: true; passwords: string[]; info: PasswordInfo } | { ok: false; error: string };
+export function generatePasswords(s: PasswordSettings, count: number, rng: Rng = pooled()): PasswordBatch
+```
+
+**src/lib/random/random.ts**
+```ts
+export type Rng = …
+export const defaultRng: Rng = …
+export const MAX_SPAN = TWO53;
+export function pooled(rng: Rng = defaultRng, poolSize = 4096): Rng
+export function randomBelow(n: number, rng: Rng = defaultRng): number
+export function randomInt(min: number, max: number, rng: Rng = defaultRng): number
+export function shuffle<T>(items: T[], rng: Rng = defaultRng): T[]
+export function sampleUnique(count: number, min: number, max: number, rng: Rng = defaultRng): number[]
+export function toScaled(text: string, decimals: number, mode: 'ceil' | 'floor'): bigint | null
+export function formatScaled(value: number, decimals: number): string
+export function log2Big(n: bigint): number
+```
+
+**src/lib/random/strings.ts**
+```ts
+export const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+export const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const DIGITS = '0123456789';
+export const SYMBOLS = '!@#$%^&*()-_=+[]{};:,.<>?/~';
+export const LOOK_ALIKE = 'il1Lo0O';
+export const AWKWARD_SYMBOLS = '{}[]()/\\\'"~,;:.<>';
+export const MAX_LENGTH = 4096;
+export const MAX_STRINGS = 1000;
+export type Charset = 'alphanumeric' | 'letters' | 'lowercase' | 'uppercase' | 'digits' | 'hex-lower' | 'hex-upper' | 'base32' | 'base64url' | 'everything' | 'custom';
+export const CHARSET_CHARS: Record<Exclude<Charset, 'custom'>, string> =
+export function uniqueCharacters(text: string): string[]
+export function randomString(alphabet: readonly string[], length: number, rng: Rng = pooled(), noRepeat = false): string
+export function stringBits(alphabetSize: number, length: number, noRepeat: boolean): number
+export interface StringSettings
+export type StringResult =
+  | { ok: true; values: string[]; alphabet: string[]; bits: number; notes: string[] }
+  | { ok: false; error: string };
+export function generateStrings(s: StringSettings, rng: Rng = pooled()): StringResult
+```
+
 **src/lib/related.ts**
 ```ts
 export interface ResolvedRelated
@@ -1700,7 +1834,7 @@ export const generatorsFilesTools: ToolMeta[] = [];
 
 **src/data/tools/generators-random.ts**
 ```ts
-export const generatorsRandomTools: ToolMeta[] = [];
+export const generatorsRandomTools: ToolMeta[] = [
 ```
 
 **src/data/tools/generators.ts**
