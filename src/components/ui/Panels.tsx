@@ -41,12 +41,14 @@ interface ResultPanelProps {
   lineNumbers?: boolean;
   /** Replaces the text copied by the Copy button (defaults to `value`). */
   copyText?: string;
+  /** Replaces the word on the Copy button. Use it when a page has more than one result box, so each button has its own name. */
+  copyLabel?: string;
   /** Extra class for the output box, e.g. `codeout--ids` to fit 36-character identifiers on a narrow screen. */
   className?: string;
 }
 
 /** The standard OUTPUT box of a tool: highlighted result + Copy (+ Download). Buttons are disabled while there is no result. */
-export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText, className }: ResultPanelProps) {
+export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText, copyLabel, className }: ResultPanelProps) {
   const { m } = useI18n();
   const heading = title ?? m.common.output;
   return (
@@ -58,7 +60,7 @@ export function ResultPanel({ title, icon, value, language, filename, mime, empt
       actions={
         <>
           {actions}
-          <CopyButton text={copyText ?? value} disabled={value === ''} />
+          <CopyButton text={copyText ?? value} label={copyLabel} disabled={value === ''} />
           {filename ? <DownloadButton filename={filename} text={value} mime={mime} disabled={value === ''} /> : null}
         </>
       }

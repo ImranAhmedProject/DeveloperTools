@@ -116,12 +116,26 @@ export function TextAreaField({ label, hint, error, value, onChange, mono, class
   );
 }
 
-export function CheckField({ label, checked, onChange, disabled, className }: { label: ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; className?: string }) {
-  return (
-    <label className={cx('check', className)}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+/**
+ * A checkbox with a label. An optional `hint` explains the option under the label. It sits outside the <label> (so it is not part of
+ * the checkbox's name) and is connected with aria-describedby, which screen readers read after the name.
+ */
+export function CheckField({ label, hint, checked, onChange, disabled, className }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; className?: string }) {
+  const hintId = useId();
+  const box = (
+    <label className={cx('check', !hint && className)}>
+      <input type="checkbox" checked={checked} disabled={disabled} aria-describedby={hint ? hintId : undefined} onChange={(e) => onChange(e.target.checked)} />
       <span>{label}</span>
     </label>
+  );
+  if (!hint) return box;
+  return (
+    <div className={cx('check-row', className)}>
+      {box}
+      <p className="check__hint" id={hintId}>
+        {hint}
+      </p>
+    </div>
   );
 }
 

@@ -215,7 +215,7 @@ export function TextAreaField({ label, hint, error, value, onChange, mono, class
     </Field>
   );
 }
-export function CheckField({ label, checked, onChange, disabled, className }: { label: ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; className?: string })
+export function CheckField({ label, hint, checked, onChange, disabled, className }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; className?: string })
 interface RangeFieldProps {
   label: ReactNode;
   min: number;
@@ -341,15 +341,42 @@ interface ResultPanelProps {
   lineNumbers?: boolean;
   /** Replaces the text copied by the Copy button (defaults to `value`). */
   copyText?: string;
+  /** Replaces the word on the Copy button. Use it when a page has more than one result box, so each button has its own name. */
+  copyLabel?: string;
   /** Extra class for the output box, e.g. `codeout--ids` to fit 36-character identifiers on a narrow screen. */
   className?: string;
 }
-export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText, className }: ResultPanelProps)
+export function ResultPanel({ title, icon, value, language, filename, mime, empty, actions, footer, size, wrap, lineNumbers, copyText, copyLabel, className }: ResultPanelProps)
+```
+
+**src/components/ui/ProblemList.tsx**
+```ts
+interface ProblemListProps {
+  problems: readonly Problem[];
+  /** Headings for each kind of finding. */
+  titles: Record<ProblemLevel, string>;
+  /** Text for a line reference, for example “Line 3”. */
+  lineLabel: (line: number) => string;
+}
+export function ProblemList({ problems, titles, lineLabel }: ProblemListProps)
 ```
 
 **src/components/ui/RichText.tsx**
 ```ts
 export function RichText({ text, locale = 'en' }: { text: string; locale?: Locale })
+```
+
+**src/components/ui/SandboxFrame.tsx**
+```ts
+interface Props {
+  /** A complete HTML document made by previewDocument(). Scripts never run in this frame. */
+  html: string;
+  /** Names the frame for screen readers. */
+  title: string;
+  height?: number;
+  className?: string;
+}
+export function SandboxFrame({ html, title, height = 320, className }: Props)
 ```
 
 **src/components/ui/Status.tsx**
@@ -1113,6 +1140,154 @@ export type JsonToYaml =
 export function jsonToYaml(input: string, o: JsonToYamlOptions): JsonToYaml
 ```
 
+**src/lib/gen/css-reset.ts**
+```ts
+export type ListMode = 'keep' | 'role' | 'all';
+export interface ResetConfig
+export type ToggleId = 'boxSizing' | 'margins' | 'body' | 'fullHeight' | 'textSizeAdjust' | 'media' | 'formFonts' | 'textWrap' | 'headings' | 'tables' | 'links' | 'hidden' | 'isolation' | 'reducedMotion' | 'smoothing';
+export interface Bilingual
+export interface ToggleInfo
+export const TOGGLES: readonly ToggleInfo[] = [
+export const TOGGLE_IDS: readonly ToggleId[] = TOGGLES.map((t) => t.id);
+export type PresetId = 'modern' | 'minimal' | 'classic';
+export const PRESETS: Record<PresetId, ResetConfig> =
+export const DEFAULT_RESET: ResetConfig = PRESETS.modern;
+export function matchingPreset(config: ResetConfig): PresetId | null
+export function layerNameProblem(name: string): string | null
+export function parseLineHeight(text: string): string | null
+export function compactCss(css: string): string
+export function countTopLevelRules(css: string): number
+export interface ResetResult {
+  css: string;
+  problems: Problem[];
+  ok: boolean;
+  /** Number of top-level rules inside the output (not counting the @layer wrapper). */
+  rules: number;
+  /** The readable text, even when `minify` is on (used for the line count and the preview). */
+  readable: string;
+}
+export function buildReset(config: ResetConfig): ResetResult
+```
+
+**src/lib/gen/css-snippets.ts**
+```ts
+export type { Bilingual };
+export type GroupId = 'accessibility' | 'layout' | 'text' | 'page' | 'components';
+export type SnippetId =
+export const GROUPS: readonly { id: GroupId; title: Bilingual }[] = [
+export type LengthUnit = 'px' | 'rem' | 'em' | 'ch' | 'vw' | '%' | 'ms' | 's';
+export interface NameParam extends ParamBase
+export interface ColorParam extends ParamBase
+export interface LengthParam extends ParamBase
+export interface NumberParam extends ParamBase
+export interface ChoiceParam extends ParamBase
+export type Param = NameParam | ColorParam | LengthParam | NumberParam | ChoiceParam;
+export type Values = Readonly<Record<string, string>>;
+export interface SnippetEnvironment
+export function paramProblem(param: Param, text: string, env: SnippetEnvironment = {}): string | null
+export function normalizeParam(param: Param, text: string): string
+export interface SnippetDef
+export const SNIPPETS: readonly SnippetDef[] = [
+export const SNIPPET_IDS: readonly SnippetId[] = SNIPPETS.map((s) => s.id);
+export function snippetById(id: SnippetId): SnippetDef
+export function defaultValues(id: SnippetId): Record<string, string>
+export const fieldKey = …
+export type PresetId = 'accessibility' | 'layout' | 'starter' | 'all' | 'none';
+export const PRESET_SELECTION: Record<PresetId, readonly SnippetId[]> =
+export const PRESET_ORDER: readonly PresetId[] = ['accessibility', 'layout', 'starter', 'all', 'none'];
+export function orderedSelection(ids: readonly string[]): SnippetId[]
+export function matchingPreset(selected: readonly SnippetId[]): PresetId | null
+export interface SnippetConfig
+export const DEFAULT_CONFIG: SnippetConfig = { selected: PRESET_SELECTION.accessibility, values: {}, comments: true, layer: false, layerName: 'utilities', minify: false };
+export function rawValues(def: SnippetDef, config: Pick<SnippetConfig, 'values'>): Record<string, string>
+export function fieldProblems(config: Pick<SnippetConfig, 'selected' | 'values'>, env: SnippetEnvironment = {}): Record<string, string>
+export interface SnippetResult {
+  css: string;
+  markup: string;
+  problems: Problem[];
+  ok: boolean;
+  /** Number of top-level rules in the CSS (an @media block counts once; the @layer wrapper does not count). */
+  rules: number;
+  /** The readable CSS, even when `minify` is on (used for the line count). */
+  readable: string;
+  /** How many snippets went into the output. */
+  count: number;
+}
+export function buildSnippets(config: SnippetConfig, env: SnippetEnvironment = {}): SnippetResult
+```
+
+**src/lib/gen/html-boilerplate.ts**
+```ts
+export type Structure = 'minimal' | 'semantic';
+export type ScriptKind = 'classic' | 'module';
+export type Indent = '2' | '4' | 'tab';
+export type Direction = 'auto' | 'ltr' | 'rtl';
+export interface HtmlConfig
+export const DEFAULT_HTML: HtmlConfig =
+export const COMMON_LANGUAGES: readonly string[] = ['en', 'en-US', 'en-GB', 'bn', 'bn-BD', 'bn-IN', 'hi', 'ur', 'ar', 'he', 'fa', 'es', 'fr', 'de', 'it', 'pt', 'pt-BR', 'ru', 'tr', 'id', 'ms', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'nl', 'pl', 'sv', 'th', 'vi'];
+export interface LanguageInfo
+export function describeLanguage(input: string, displayIn = 'en'): LanguageInfo
+export function addressProblem(label: string, value: string): string | null
+export function themeColorProblem(value: string): string | null
+export interface HtmlResult {
+  html: string;
+  problems: Problem[];
+  ok: boolean;
+  language: LanguageInfo;
+  /** Whether a dir attribute was written, and which. */
+  dirAttribute: 'ltr' | 'rtl' | null;
+}
+export function buildHtml(config: HtmlConfig, displayIn = 'en'): HtmlResult
+```
+
+**src/lib/gen/js-boilerplate.ts**
+```ts
+export type JsKind = 'dom-script' | 'custom-element' | 'fetch-json' | 'debounce-throttle' | 'node-cli' | 'node-http-server' | 'node-test';
+export type ModuleSystem = 'esm' | 'cjs';
+export type HostChoice = 'local' | 'all';
+export type Indent = '2' | '4' | 'tab';
+export interface JsConfig
+export const DEFAULT_JS: JsConfig =
+export interface JsStyle
+export const DEFAULT_STYLE: JsStyle = { semi: true, quotes: 'double', indent: '2' };
+export interface KindInfo
+export const KINDS: readonly KindInfo[] = [
+export const kindInfo = …
+export const RESERVED_ELEMENT_NAMES: readonly string[] = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
+export function tagProblem(tag: string): string | null
+export function selectorProblem(value: string): string | null
+export function cliNameProblem(name: string): string | null
+export function wholeNumberProblem(label: string, raw: string, min: number, max: number): string | null
+export interface BuildEnvironment
+export interface JsBuild
+export function markupForSelector(selector: string): string
+export type FieldName = 'selector' | 'tag' | 'timeoutMs' | 'retries' | 'cliName' | 'port';
+export function fieldProblems(c: JsConfig, env: BuildEnvironment = {}): Partial<Record<FieldName, string>>
+export function buildJs(config: JsConfig, env: BuildEnvironment = {}): JsBuild
+export type JsFormatted = { ok: true; code: string } | { ok: false; message: string };
+export async function formatJs(source: string, style: JsStyle): Promise<JsFormatted>
+```
+
+**src/lib/gen/preview-document.ts**
+```ts
+export function safeStyleText(css: string): string
+export function escapeHtml(text: string): string
+export interface PreviewDocumentOptions {
+  /** Style sheets, in order. Each one goes into its own <style> element. */
+  styles?: readonly string[];
+  /** Markup of the page body. Must come from this site's own samples, never from visitors (visitor text goes through escapeHtml). */
+  body: string;
+  lang?: string;
+  dir?: 'ltr' | 'rtl';
+  /** Class names for <body>. */
+  bodyClass?: string;
+}
+export function previewDocument({ styles = [], body, lang = 'en', dir = 'ltr', bodyClass }: PreviewDocumentOptions): string
+export function svgDataUri(svg: string): string
+export const RESET_SAMPLE_BODY = `<main class="demo">
+export const RESET_SAMPLE_CSS = `body { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; color: #1b1b1b; background: #fff; }
+```
+
 **src/lib/highlight.ts**
 ```ts
 export function resolveLanguage(lang: string | undefined): string | null
@@ -1598,6 +1773,84 @@ export function useSettledText(value: string, delay = SETTLE_MS): string
 export function useLiveText(value: string): string
 ```
 
+**src/lib/web/problems.ts**
+```ts
+export type ProblemLevel = 'error' | 'warning' | 'info';
+export interface Problem
+export function hasErrors(problems: readonly Problem[]): boolean
+export function clip(value: string, max = 60): string
+```
+
+**src/lib/web/robots.ts**
+```ts
+export const MAX_ROBOTS_BYTES = 500 * 1024;
+export const MAX_PATH_LENGTH = 2000;
+export const MAX_TARGET_LENGTH = 8192;
+export type RuleKind = 'allow' | 'disallow';
+export interface RobotsRule
+export interface RobotsGroup
+export interface ParsedRobots
+export function isAbsoluteHttpUrl(value: string): boolean
+export function parseRobots(text: string): ParsedRobots
+export function normalizeForMatch(input: string): string
+export function patternMatches(pattern: string, target: string): boolean
+export function targetOf(input: string): { ok: true; value: string } | { ok: false; error: string }
+export interface RuleMatch
+export interface CheckOk
+export type CheckResult = CheckOk | { ok: false; error: string };
+export function checkUrl(parsed: ParsedRobots, userAgent: string, url: string): CheckResult
+export interface GroupConfig
+export interface RobotsConfig
+export interface BuildResult {
+  /** The robots.txt text; empty when there are errors. */
+  text: string;
+  problems: Problem[];
+  ok: boolean;
+}
+export function splitList(text: string): string[]
+export function splitLines(text: string): string[]
+export function buildRobots(config: RobotsConfig): BuildResult
+export interface CrawlerInfo
+export const AI_CRAWLERS: readonly CrawlerInfo[] = [
+export interface RobotsPreset
+export const ROBOTS_PRESETS: readonly RobotsPreset[] = [
+```
+
+**src/lib/web/sitemap.ts**
+```ts
+export const SITEMAP_NS = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+export const MAX_SITEMAP_URLS = 50_000;
+export const MAX_SITEMAP_BYTES = 52_428_800;
+export const MAX_LOC_LENGTH = 2047;
+export const CHANGE_FREQUENCIES = ['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'] as const;
+export type ChangeFreq = …
+export function escapeXml(value: string): string
+export function isW3cDate(value: string): boolean
+export function isoDate(date: Date): string
+export interface Entry
+export interface ParseResult {
+  entries: Entry[];
+  problems: Problem[];
+  duplicates: number;
+}
+export function parseEntries(text: string, base: string, today?: string): ParseResult
+export interface UrlsetOptions {
+  /** Used for entries that carry no date of their own; empty for none. */
+  lastmod: string;
+  changefreq: ChangeFreq | '';
+  /** 0.0 to 1.0 as text; empty for none. */
+  priority: string;
+}
+export interface BuildResult {
+  xml: string;
+  bytes: number;
+  problems: Problem[];
+  ok: boolean;
+}
+export function buildUrlset(entries: readonly Entry[], options: UrlsetOptions): BuildResult
+export function buildIndex(entries: readonly Entry[], options: { lastmod: string }): BuildResult
+```
+
 ## src/i18n
 
 **src/i18n/LocaleProvider.tsx**
@@ -1829,7 +2082,7 @@ export const frontendDesignTools: ToolMeta[] = [...frontendDesignCssTools, ...fr
 
 **src/data/tools/generators-files.ts**
 ```ts
-export const generatorsFilesTools: ToolMeta[] = [];
+export const generatorsFilesTools: ToolMeta[] = [
 ```
 
 **src/data/tools/generators-random.ts**

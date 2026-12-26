@@ -52,9 +52,10 @@
 .input[type='file'] { padding: 0.3rem; }
 @media (pointer: coarse) { .input, .select { min-height: var(--touch); font-size: 1rem; } .textarea { font-size: 1rem; } }
 
-.check { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2rem; font-size: var(--fs-base); cursor: pointer; color: var(--text); }
-.check input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); cursor: pointer; flex: none; margin: 0; }
-@media (pointer: coarse) { .check { min-height: var(--touch); } .check input { width: 1.25rem; height: 1.25rem; } }
+/* The box lines up with the first line of the label, so a label that wraps keeps it at the top. A one-line label is still centred in a row at least 2rem (touch: --touch) tall. */
+.check { display: inline-flex; align-items: flex-start; gap: 0.55rem; padding-block: max(0px, calc((2rem - 1lh) / 2)); font-size: var(--fs-base); cursor: pointer; color: var(--text); }
+.check input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); cursor: pointer; flex: none; margin: max(0px, calc((1lh - 1.05rem) / 2)) 0 0; }
+@media (pointer: coarse) { .check { padding-block: max(0px, calc((var(--touch) - 1lh) / 2)); } .check input { width: 1.25rem; height: 1.25rem; margin-block-start: max(0px, calc((1lh - 1.25rem) / 2)); } }
 
 .seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); max-width: 100%; overflow-x: auto; }
 .seg__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 1.875rem; padding: 0.2rem 0.7rem; border-radius: calc(var(--radius-m) - 2px); font-size: var(--fs-sm); font-weight: 550; color: var(--text-dim); white-space: nowrap; transition: background-color var(--dur-1), color var(--dur-1); }
@@ -75,6 +76,7 @@
 .grid--opts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: end; }
 .grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 .grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.grid--start { align-items: start; }
 .split { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
 /* Two columns when the MAIN column is wide enough (the sidebar eats viewport width, so a viewport media query would be wrong).
    The app shell makes <main> a container named "page"; the harness does the same. */
@@ -158,6 +160,8 @@ a.chip:hover, button.chip:hover { border-color: var(--accent-line); color: var(-
 .codeout--tall { --editor-h: clamp(18rem, 56vh, 40rem); }
 /* Hugs its content, then scrolls: the single 1fr row is re-sized to max-height when the content is taller (CSS Grid §12.7.1). */
 .codeout--auto { height: auto; max-height: 26rem; resize: none; grid-template-rows: minmax(0, 1fr); }
+/* For a short snippet: no minimum height, so two lines of code do not sit in a tall empty box. Use with --auto. */
+.codeout--compact { min-height: 0; }
 .codeout__gutter { overflow: hidden; padding: 0.7rem 0.55rem 0.7rem 0.75rem; text-align: right; color: var(--text-faint); background: var(--surface-2); border-right: 1px solid var(--border); user-select: none; white-space: pre; font-variant-numeric: tabular-nums; }
 .codeout__pre { margin: 0; min-width: 0; padding: 0.7rem 0.75rem; overflow: auto; font: inherit; line-height: inherit; white-space: pre; tab-size: 2; overscroll-behavior: contain; }
 .codeout__pre code { font: inherit; background: none; padding: 0; }
@@ -271,3 +275,50 @@ html[lang='bn'] .table th { text-transform: none; letter-spacing: 0; }
 .qr-stage svg { display: block; width: min(100%, 22rem); height: auto; max-width: 100%; }
 .colorfield { display: flex; align-items: center; gap: var(--space-2); }
 .colorfield .input { min-width: 0; }
+
+/* ---- checker findings (ProblemList) ---- */
+.problems { margin: 0.25rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+.problems li { overflow-wrap: anywhere; }
+
+/* ---- crawler checklist (robots.txt generator) ---- */
+.crawlers { display: grid; gap: 0.75rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.crawlers__vendor { display: grid; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.crawlers__vendor > legend { padding: 0; font-weight: 650; font-size: var(--fs-sm); color: var(--text); }
+.crawler { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; align-items: start; }
+/* Narrow: the description sits under the name, lined up with the label text (checkbox width + gap). */
+.crawler__desc { margin: 0; padding-inline-start: 1.6rem; color: var(--text-dim); font-size: var(--fs-xs); line-height: 1.5; overflow-wrap: anywhere; }
+/* Wide: names in one column, descriptions lined up in the next. */
+@container page (min-width: 44rem) {
+  .crawler { grid-template-columns: 17rem minmax(0, 1fr); gap: 0.1rem 0.75rem; align-items: center; }
+  .crawler__desc { padding-inline-start: 0; }
+}
+.matches__title { margin: 0 0 0.35rem; font-size: var(--fs-xs); font-weight: 650; color: var(--text-dim); }
+.matches { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+.matches li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.4rem 0.65rem; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); min-width: 0; }
+.matches code { overflow-wrap: anywhere; min-width: 0; }
+.matches__len, .matches__less { font-size: var(--fs-xs); color: var(--text-dim); }
+.matches__less { color: var(--text-faint); }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.verdict__text { min-width: 0; overflow-wrap: anywhere; }
+.groupcard { display: grid; gap: 0.75rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.groupcard__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.groupcard__head h3 { margin: 0; font-size: var(--fs-sm); }
+
+/* Sandboxed previews */
+.sandbox-frame { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-m); background: #fff; color-scheme: light; }
+.preview-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.preview-pair__label { margin: 0 0 0.35rem; font-size: var(--fs-xs); font-weight: 650; color: var(--text-dim); }
+@container page (min-width: 52rem) { .preview-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* A checkbox with an explanation under it */
+.check-row { display: grid; gap: 0.15rem; }
+.check__hint { margin: 0; padding-inline-start: 1.65rem; font-size: var(--fs-xs); line-height: 1.5; color: var(--text-dim); }
+.check__caution { display: block; margin-top: 0.15rem; color: var(--warning); }
+
+/* ---- snippet picker (CSS snippet generator) ---- */
+.snippets { display: grid; gap: 1.1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.snippets__group { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.snippets__group > legend { padding: 0; margin-bottom: 0.4rem; font-weight: 650; font-size: var(--fs-sm); color: var(--text); }
+.snippet { display: grid; gap: 0.6rem; min-width: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.snippet--on { border-color: var(--accent-line); background: var(--accent-soft); }
+.snippet__params { margin: 0; padding: 0.7rem 0 0.2rem; border: 0; border-top: 1px solid var(--border); min-width: 0; }
